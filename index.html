@@ -2527,9 +2527,13 @@
 
       function isAcceptedImageFile(file) {
         if (!file) return false;
-        const allowedTypes = ["image/jpeg", "image/png", "image/webp"];
+        const allowedTypes = ["image/jpeg", "image/png", "image/webp", "image/gif"];
         if (allowedTypes.includes(file.type)) return true;
-        return /\.(jpe?g|png|webp)$/i.test(file.name || "");
+        return /\.(jpe?g|png|webp|gif)$/i.test(file.name || "");
+      }
+
+      function isGifFile(file) {
+        return file.type === "image/gif" || /\.gif$/i.test(file.name || "");
       }
 
       async function processWallpaperBlob(file) {
@@ -2549,6 +2553,11 @@
           const srcH = img.naturalHeight || img.height;
           if (!srcW || !srcH) {
             throw new Error("Invalid image dimensions");
+          }
+
+          /* Preserve animated GIF frames instead of flattening via canvas */
+          if (isGifFile(file)) {
+            return { blob: file, width: srcW, height: srcH };
           }
 
           const longSide = Math.max(srcW, srcH);
@@ -2599,7 +2608,7 @@
             renderPanelContent("settings");
           }
         } catch (_) {
-          wallpaperError = "Could not read that image. Please choose a valid JPG, PNG, or WebP file.";
+          wallpaperError = "Could not read that image. Please choose a valid JPG, PNG, WebP, or GIF file.";
           if (activePanel === "settings") {
             renderPanelContent("settings");
           }
@@ -4871,7 +4880,7 @@
 
         const fileInput = document.createElement("input");
         fileInput.type = "file";
-        fileInput.accept = ".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp";
+        fileInput.accept = ".jpg,.jpeg,.png,.webp,.gif,image/jpeg,image/png,image/webp,image/gif";
         fileInput.hidden = true;
         fileInput.addEventListener("change", () => {
           const file = fileInput.files && fileInput.files[0];
@@ -4887,7 +4896,7 @@
         const dropHint = document.createElement("p");
         dropHint.className = "wall-drop-hint";
         dropHint.textContent =
-          "Drop a JPG, PNG, or WebP photo here, or choose a file. Large images shrink to 2560px and never leave your device.";
+          "Drop a JPG, PNG, WebP, or GIF here, or choose a file. Large photos shrink to 2560px and stay on your device.";
 
         const actions = document.createElement("div");
         actions.className = "wall-actions";
