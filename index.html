@@ -5460,7 +5460,11 @@
         const lockNote = document.createElement("p");
         lockNote.className = "panel-note";
         lockNote.textContent = "Phones may stop sound when the screen locks.";
-        optSec.appendChild(lockNote);
+
+        const creditNote = document.createElement("p");
+        creditNote.className = "panel-note";
+        creditNote.textContent = "Ambient recordings via Pixabay.";
+        optSec.append(lockNote, creditNote);
 
         sheetBody.append(ambSec, songSec, optSec);
       }

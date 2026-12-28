@@ -12,3 +12,6 @@ A calm, tactile Pomodoro timer inspired by mechanical twist-up kitchen timers.
 
 ## Testing fast mode
 Open `index.html?fast=1` so each minute lasts 1 second (test data is saved separately).
+
+## Credits
+- Ambient sound recordings (`sounds/rain.mp3`, `sounds/forest.mp3`, `sounds/waves.mp3`, `sounds/fire.mp3`, `sounds/cafe.mp3`, `sounds/night.mp3`) are from [Pixabay](https://pixabay.com/).
