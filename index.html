@@ -1,0 +1,5740 @@
+<!DOCTYPE html>
+<html lang="en" data-mode="focus">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>25:00 · Windup</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,500;12..96,600;12..96,700;12..96,800&display=swap"
+    rel="stylesheet"
+  />
+  <style>
+    :root {
+      --tomato: #C8361E;
+      --leaf: #2F5D3A;
+      --dusk: #23395B;
+      --porcelain: #F6F7F2;
+      --ink: #201715;
+      --ink-soft: #4F423E;
+      --ink-line: rgba(32, 23, 21, 0.16);
+
+      --mode-color: var(--tomato);
+      --mode-highlight: rgba(255, 224, 198, 0.14);
+      --mode-shade: rgba(24, 12, 10, 0.16);
+
+      --font-sans: "Bricolage Grotesque", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+      --mode-fade: 420ms var(--ease-out);
+    }
+
+    html[data-mode="focus"] {
+      --mode-color: var(--tomato);
+      --mode-highlight: rgba(255, 228, 206, 0.14);
+      --mode-shade: rgba(36, 10, 6, 0.16);
+    }
+
+    html[data-mode="short"] {
+      --mode-color: var(--leaf);
+      --mode-highlight: rgba(220, 246, 214, 0.12);
+      --mode-shade: rgba(10, 26, 15, 0.18);
+    }
+
+    html[data-mode="long"] {
+      --mode-color: var(--dusk);
+      --mode-highlight: rgba(206, 226, 255, 0.12);
+      --mode-shade: rgba(8, 15, 30, 0.22);
+    }
+
+    *,
+    *::before,
+    *::after {
+      box-sizing: border-box;
+    }
+
+    html,
+    body {
+      margin: 0;
+      padding: 0;
+      min-height: 100%;
+    }
+
+    body {
+      font-family: var(--font-sans);
+      background-color: var(--mode-color);
+      color: var(--porcelain);
+      min-height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      position: relative;
+      overflow-x: hidden;
+      -webkit-font-smoothing: antialiased;
+      text-rendering: optimizeLegibility;
+      transition: background-color var(--mode-fade);
+    }
+
+    /* Wallpaper background layer */
+    .wallpaper-layer {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      pointer-events: none;
+      overflow: hidden;
+      background-color: var(--ink);
+    }
+
+    .wallpaper-layer[hidden] {
+      display: none;
+    }
+
+    .wallpaper-img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+      transform: scale(1.06);
+      filter: blur(var(--wall-blur, 0px));
+    }
+
+    .wallpaper-dim {
+      position: absolute;
+      inset: 0;
+      background-color: rgba(20, 14, 12, var(--wall-dim, 0.25));
+    }
+
+    html.has-wallpaper .atmosphere {
+      display: none;
+    }
+
+    /* Subtle anime sky-wash & tactile paper grain overlay */
+    .atmosphere {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 0;
+      background:
+        radial-gradient(120% 70% at 50% -10%, var(--mode-highlight) 0%, transparent 62%),
+        radial-gradient(110% 60% at 50% 115%, var(--mode-shade) 0%, transparent 60%);
+      transition: background var(--mode-fade);
+    }
+
+    .atmosphere::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      opacity: 0.032;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+      background-repeat: repeat;
+    }
+
+    /* Screen-reader only */
+    .sr-only {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+      border: 0;
+    }
+
+    /* Focus rings */
+    :focus-visible {
+      outline: 2.5px solid var(--porcelain);
+      outline-offset: 3px;
+    }
+
+    .sheet :focus-visible,
+    .dial-shell:focus-visible {
+      outline: 2.5px solid var(--ink);
+      outline-offset: 3px;
+    }
+
+    button {
+      font-family: inherit;
+      color: inherit;
+      background: none;
+      border: none;
+      cursor: pointer;
+      touch-action: manipulation;
+    }
+
+    /* Top navigation bar */
+    .topbar {
+      position: relative;
+      z-index: 2;
+      width: 100%;
+      max-width: 920px;
+      margin: 0 auto;
+      padding: 18px 24px 8px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 1.1875rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      color: var(--porcelain);
+      text-decoration: none;
+      flex-shrink: 0;
+    }
+
+    .brand-mark {
+      width: 26px;
+      height: 26px;
+      display: block;
+      flex-shrink: 0;
+    }
+
+    .nav-links {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .nav-btn {
+      min-height: 44px;
+      padding: 0 12px;
+      border-radius: 999px;
+      font-size: 0.9375rem;
+      font-weight: 500;
+      color: var(--porcelain);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      transition: background-color 180ms ease;
+    }
+
+    .nav-btn:hover {
+      background-color: rgba(246, 247, 242, 0.14);
+    }
+
+    .nav-btn[aria-expanded="true"] {
+      background-color: var(--porcelain);
+      color: var(--ink);
+      font-weight: 600;
+    }
+
+    /* Main centered column */
+    .stage {
+      position: relative;
+      z-index: 1;
+      flex: 1;
+      width: 100%;
+      max-width: 680px;
+      margin: 0 auto;
+      padding: 16px 20px 24px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .timer-panel {
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 22px;
+      transition: background-color var(--mode-fade);
+    }
+
+    html.has-wallpaper body {
+      text-shadow: 0 1px 8px rgba(15, 10, 9, 0.55);
+    }
+
+    html.has-wallpaper .sheet,
+    html.has-wallpaper .dial-shell {
+      text-shadow: none;
+    }
+
+    html.has-wallpaper.solid-backdrop body {
+      text-shadow: none;
+    }
+
+    html.has-wallpaper.solid-backdrop .timer-panel {
+      background-color: var(--mode-color);
+      border: 2px solid var(--ink);
+      border-radius: 28px;
+      padding: 26px 24px 24px;
+      box-shadow: 0 20px 48px rgba(20, 14, 12, 0.38);
+    }
+
+    html.has-wallpaper.solid-backdrop .brand {
+      background-color: var(--mode-color);
+      border: 1.5px solid var(--ink);
+      border-radius: 999px;
+      padding: 6px 14px;
+      box-shadow: 0 3px 0 rgba(32, 23, 21, 0.24);
+      transition: background-color var(--mode-fade);
+    }
+
+    html.has-wallpaper.solid-backdrop .nav-links {
+      background-color: var(--mode-color);
+      border: 1.5px solid var(--ink);
+      border-radius: 999px;
+      padding: 2px 4px;
+      box-shadow: 0 3px 0 rgba(32, 23, 21, 0.24);
+      transition: background-color var(--mode-fade);
+    }
+
+    html.has-wallpaper.solid-backdrop .footer-link {
+      background-color: var(--mode-color);
+      border: 1.5px solid var(--ink);
+      box-shadow: 0 3px 0 rgba(32, 23, 21, 0.24);
+      transition: background-color var(--mode-fade);
+    }
+
+    /* Mode selector with smooth sliding indicator */
+    .mode-switch {
+      position: relative;
+      display: inline-grid;
+      grid-auto-flow: column;
+      grid-auto-columns: 1fr;
+      align-items: center;
+      padding: 4px;
+      border-radius: 999px;
+      border: 1.5px solid rgba(246, 247, 242, 0.36);
+      background-color: rgba(32, 23, 21, 0.14);
+    }
+
+    .mode-pill-bg {
+      position: absolute;
+      top: 4px;
+      left: 4px;
+      bottom: 4px;
+      width: calc((100% - 8px) / 3);
+      border-radius: 999px;
+      background-color: var(--porcelain);
+      box-shadow: 0 2px 0 rgba(32, 23, 21, 0.22);
+      transform: translateX(0%);
+      transition: transform 300ms var(--ease-out);
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    html[data-mode="short"] .mode-pill-bg {
+      transform: translateX(100%);
+    }
+
+    html[data-mode="long"] .mode-pill-bg {
+      transform: translateX(200%);
+    }
+
+    .mode-tab {
+      position: relative;
+      z-index: 1;
+      min-height: 44px;
+      padding: 0 18px;
+      border-radius: 999px;
+      font-size: 0.9375rem;
+      font-weight: 500;
+      color: var(--porcelain);
+      white-space: nowrap;
+      text-align: center;
+      transition: color 220ms ease;
+    }
+
+    .mode-tab:hover:not([aria-selected="true"]) {
+      background-color: rgba(246, 247, 242, 0.08);
+    }
+
+    .mode-tab[aria-selected="true"] {
+      color: var(--ink);
+      font-weight: 700;
+    }
+
+    /* Countdown display */
+    .clock-wrap {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+      margin-top: 2px;
+    }
+
+    .clock {
+      display: inline-flex;
+      align-items: baseline;
+      justify-content: center;
+      font-size: clamp(4.75rem, 17vw, 8.25rem);
+      font-weight: 800;
+      line-height: 0.94;
+      letter-spacing: -0.03em;
+      font-variant-numeric: tabular-nums;
+      color: var(--porcelain);
+      text-shadow: 0 4px 0 rgba(32, 23, 21, 0.14);
+      user-select: none;
+    }
+
+    .clock-digit {
+      display: inline-flex;
+      justify-content: center;
+      width: 0.64em;
+    }
+
+    .clock-sep {
+      display: inline-flex;
+      justify-content: center;
+      width: 0.30em;
+      transform: translateY(-0.05em);
+    }
+
+    .fast-badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 3px 10px;
+      border-radius: 999px;
+      border: 1.5px solid rgba(246, 247, 242, 0.55);
+      font-size: 0.8125rem;
+      font-weight: 600;
+      color: var(--porcelain);
+    }
+
+    .fast-badge[hidden] {
+      display: none;
+    }
+
+    /* Signature horizontal cylindrical dial */
+    .dial-unit {
+      width: 100%;
+      max-width: 560px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .dial-shell {
+      position: relative;
+      width: 100%;
+      height: 82px;
+      background-color: var(--porcelain);
+      color: var(--ink);
+      border-radius: 18px;
+      border: 2px solid var(--ink);
+      box-shadow:
+        0 6px 0 rgba(32, 23, 21, 0.24),
+        inset 0 2px 0 rgba(255, 255, 255, 0.9);
+      overflow: hidden;
+      cursor: grab;
+      user-select: none;
+      touch-action: pan-y;
+    }
+
+    .dial-shell.is-dragging {
+      cursor: grabbing;
+    }
+
+    .dial-shell.is-locked {
+      cursor: default;
+    }
+
+    /* Subtle drum top/bottom curvature highlight & cylindrical edge shading */
+    .dial-shell::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      z-index: 3;
+      background:
+        linear-gradient(
+          90deg,
+          rgba(32, 23, 21, 0.28) 0%,
+          rgba(32, 23, 21, 0.11) 11%,
+          rgba(32, 23, 21, 0.02) 26%,
+          transparent 38%,
+          transparent 62%,
+          rgba(32, 23, 21, 0.02) 74%,
+          rgba(32, 23, 21, 0.11) 89%,
+          rgba(32, 23, 21, 0.28) 100%
+        ),
+        linear-gradient(
+          180deg,
+          rgba(32, 23, 21, 0.10) 0%,
+          rgba(255, 255, 255, 0.22) 22%,
+          transparent 50%,
+          rgba(32, 23, 21, 0.06) 84%,
+          rgba(32, 23, 21, 0.16) 100%
+        );
+    }
+
+    /* Center fixed hairline needle */
+    .dial-needle {
+      position: absolute;
+      left: 50%;
+      top: 0;
+      bottom: 0;
+      width: 2.5px;
+      transform: translateX(-50%);
+      background-color: var(--mode-color);
+      z-index: 4;
+      pointer-events: none;
+      transition: background-color var(--mode-fade);
+    }
+
+    .dial-needle::before {
+      content: "";
+      position: absolute;
+      top: 0;
+      left: 50%;
+      transform: translateX(-50%);
+      border-left: 5px solid transparent;
+      border-right: 5px solid transparent;
+      border-top: 6px solid var(--mode-color);
+      transition: border-top-color var(--mode-fade);
+    }
+
+    /* Tick ruler track inside the drum */
+    .dial-track {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      left: 50%;
+      display: flex;
+      align-items: flex-end;
+      will-change: transform;
+      transition: transform 380ms var(--ease-out);
+      z-index: 1;
+    }
+
+    .dial-track.is-live,
+    .dial-track.is-dragging {
+      transition: none;
+    }
+
+    .dial-tick {
+      position: relative;
+      width: 18px;
+      height: 100%;
+      flex: 0 0 18px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-end;
+    }
+
+    .dial-tick-line {
+      width: 1.5px;
+      height: 16px;
+      background-color: rgba(32, 23, 21, 0.34);
+      border-radius: 1px 1px 0 0;
+    }
+
+    .dial-tick.is-major .dial-tick-line {
+      width: 2px;
+      height: 28px;
+      background-color: var(--ink);
+    }
+
+    .dial-tick-label {
+      position: absolute;
+      top: 14px;
+      left: 50%;
+      transform: translateX(-50%);
+      font-size: 0.875rem;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      color: var(--ink);
+      line-height: 1;
+    }
+
+    .dial-tick.is-zero .dial-tick-label {
+      color: var(--mode-color);
+      transition: color var(--mode-fade);
+    }
+
+    /* See-through dial mode over wallpaper */
+    html.has-wallpaper.transparent-dial .dial-shell {
+      background-color: rgba(246, 247, 242, 0.06);
+      color: var(--porcelain);
+      border-color: rgba(246, 247, 242, 0.62);
+      box-shadow:
+        0 8px 24px rgba(15, 10, 9, 0.28),
+        inset 0 1px 0 rgba(246, 247, 242, 0.28);
+    }
+
+    html.has-wallpaper.transparent-dial .dial-shell::before {
+      background:
+        linear-gradient(
+          90deg,
+          rgba(15, 10, 9, 0.42) 0%,
+          rgba(15, 10, 9, 0.14) 14%,
+          transparent 34%,
+          transparent 66%,
+          rgba(15, 10, 9, 0.14) 86%,
+          rgba(15, 10, 9, 0.42) 100%
+        ),
+        linear-gradient(
+          180deg,
+          rgba(246, 247, 242, 0.14) 0%,
+          transparent 45%,
+          rgba(15, 10, 9, 0.22) 100%
+        );
+    }
+
+    html.has-wallpaper.transparent-dial .dial-tick-line {
+      background-color: rgba(246, 247, 242, 0.52);
+    }
+
+    html.has-wallpaper.transparent-dial .dial-tick.is-major .dial-tick-line {
+      background-color: var(--porcelain);
+    }
+
+    html.has-wallpaper.transparent-dial .dial-tick-label {
+      color: var(--porcelain);
+      text-shadow: 0 1px 6px rgba(15, 10, 9, 0.65);
+    }
+
+    html.has-wallpaper.transparent-dial .dial-tick.is-zero .dial-tick-label {
+      color: var(--porcelain);
+    }
+
+    html.has-wallpaper.transparent-dial .dial-needle {
+      background-color: var(--porcelain);
+      box-shadow: 0 0 8px rgba(15, 10, 9, 0.65);
+    }
+
+    html.has-wallpaper.transparent-dial .dial-needle::before {
+      border-top-color: var(--porcelain);
+    }
+
+    html.has-wallpaper.transparent-dial .dial-shell:focus-visible {
+      outline-color: var(--porcelain);
+    }
+
+    /* Fixed pointer under the drum */
+    .dial-pointer {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--porcelain);
+      height: 14px;
+    }
+
+    /* Primary controls */
+    .controls {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 12px;
+      margin-top: 2px;
+    }
+
+    .btn-primary {
+      min-width: 172px;
+      min-height: 54px;
+      padding: 0 34px;
+      border-radius: 999px;
+      background-color: var(--porcelain);
+      color: var(--ink);
+      border: 2px solid var(--ink);
+      font-size: 1.125rem;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+      box-shadow: 0 4px 0 rgba(32, 23, 21, 0.28);
+      transition: transform 120ms ease, box-shadow 120ms ease;
+    }
+
+    .btn-primary:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 5px 0 rgba(32, 23, 21, 0.30);
+    }
+
+    .btn-primary:active {
+      transform: translateY(2px);
+      box-shadow: 0 1px 0 rgba(32, 23, 21, 0.28);
+    }
+
+    .secondary-actions {
+      display: flex;
+      align-items: center;
+      gap: 24px;
+    }
+
+    .btn-quiet {
+      min-width: 64px;
+      min-height: 44px;
+      padding: 0 14px;
+      border-radius: 999px;
+      font-size: 0.9375rem;
+      font-weight: 500;
+      color: var(--porcelain);
+      transition: background-color 160ms ease;
+    }
+
+    .btn-quiet:hover {
+      background-color: rgba(246, 247, 242, 0.14);
+    }
+
+    /* Notice banner for finished/away sessions */
+    .session-notice {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 2px 6px 2px 16px;
+      border-radius: 999px;
+      background-color: rgba(32, 23, 21, 0.22);
+      border: 1.5px solid rgba(246, 247, 242, 0.38);
+      font-size: 0.875rem;
+      font-weight: 500;
+      color: var(--porcelain);
+    }
+
+    .session-notice[hidden] {
+      display: none;
+    }
+
+    .notice-dismiss {
+      min-width: 44px;
+      min-height: 44px;
+      border-radius: 999px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--porcelain);
+    }
+
+    .notice-dismiss:hover {
+      background-color: rgba(246, 247, 242, 0.16);
+    }
+
+    /* Active task + 4-session cycle beads */
+    .session-meta {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+      text-align: center;
+    }
+
+    .working-on {
+      min-height: 44px;
+      padding: 0 14px;
+      border-radius: 999px;
+      font-size: 1rem;
+      font-weight: 500;
+      color: var(--porcelain);
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: background-color 160ms ease;
+    }
+
+    .working-on:hover {
+      background-color: rgba(246, 247, 242, 0.14);
+    }
+
+    .working-on strong {
+      font-weight: 700;
+    }
+
+    .cycle-dots {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .cycle-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      border: 1.75px solid var(--porcelain);
+      background-color: transparent;
+      transition: background-color 220ms ease;
+    }
+
+    .cycle-dot.is-filled {
+      background-color: var(--porcelain);
+    }
+
+    /* Quiet now-playing footer line */
+    .audio-bar {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      max-width: 100%;
+      font-size: 0.9375rem;
+      color: var(--porcelain);
+      margin-top: 2px;
+    }
+
+    .audio-bar[hidden] {
+      display: none;
+    }
+
+    .audio-label {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+      font-weight: 500;
+    }
+
+    .audio-label-text {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      max-width: min(320px, 58vw);
+    }
+
+    .audio-pause {
+      min-height: 44px;
+      padding: 0 14px;
+      border-radius: 999px;
+      border: 1.5px solid rgba(246, 247, 242, 0.52);
+      font-size: 0.875rem;
+      font-weight: 600;
+      color: var(--porcelain);
+      flex-shrink: 0;
+      transition: background-color 160ms ease, border-color 160ms ease;
+    }
+
+    .audio-pause:hover {
+      background-color: rgba(246, 247, 242, 0.14);
+      border-color: var(--porcelain);
+    }
+
+    /* Quiet bottom footer */
+    .site-footer {
+      position: relative;
+      z-index: 1;
+      width: 100%;
+      max-width: 920px;
+      margin: 0 auto;
+      padding: 0 24px 16px;
+      display: flex;
+      justify-content: center;
+    }
+
+    .footer-link {
+      min-height: 44px;
+      padding: 0 14px;
+      border-radius: 999px;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.875rem;
+      font-weight: 500;
+      color: var(--porcelain);
+      text-decoration: none;
+      transition: background-color 160ms ease;
+    }
+
+    .footer-link:hover {
+      background-color: rgba(246, 247, 242, 0.14);
+    }
+
+    /* Responsive Side Panel (desktop) / Bottom Sheet (phone) */
+    .sheet-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 20;
+      background-color: rgba(32, 23, 21, 0.42);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 220ms ease;
+    }
+
+    .sheet-backdrop.is-open {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .sheet {
+      position: fixed;
+      z-index: 21;
+      top: 0;
+      right: 0;
+      bottom: 0;
+      width: min(420px, 100vw);
+      background-color: var(--porcelain);
+      color: var(--ink);
+      border-left: 2px solid var(--ink);
+      display: flex;
+      flex-direction: column;
+      transform: translateX(100%);
+      transition: transform 280ms var(--ease-out);
+      box-shadow: -12px 0 36px rgba(32, 23, 21, 0.22);
+    }
+
+    .sheet.is-open {
+      transform: translateX(0);
+    }
+
+    .sheet-grab {
+      display: none;
+    }
+
+    .sheet-header {
+      padding: 20px 22px 16px;
+      border-bottom: 1.5px solid var(--ink-line);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .sheet-title {
+      margin: 0;
+      font-size: 1.25rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+
+    .sheet-close {
+      min-width: 44px;
+      min-height: 44px;
+      border-radius: 999px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--ink);
+      transition: background-color 150ms ease;
+    }
+
+    .sheet-close:hover {
+      background-color: rgba(32, 23, 21, 0.08);
+    }
+
+    .sheet-body {
+      flex: 1;
+      overflow-y: auto;
+      padding: 22px;
+      font-size: 0.96875rem;
+      line-height: 1.55;
+      color: var(--ink-soft);
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+
+    .panel-section {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      padding-bottom: 16px;
+      border-bottom: 1px solid var(--ink-line);
+    }
+
+    .panel-section:last-child {
+      border-bottom: none;
+      padding-bottom: 0;
+    }
+
+    .panel-label {
+      font-size: 0.9375rem;
+      font-weight: 700;
+      color: var(--ink);
+      margin: 0;
+    }
+
+    .panel-note {
+      margin: 0;
+      font-size: 0.9375rem;
+      color: var(--ink-soft);
+    }
+
+    .status-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 10px 12px;
+      border-radius: 12px;
+      border: 1.5px solid var(--ink-line);
+      background-color: rgba(32, 23, 21, 0.03);
+      color: var(--ink);
+      font-size: 0.875rem;
+      font-weight: 500;
+    }
+
+    .status-pill {
+      padding: 3px 9px;
+      border-radius: 999px;
+      border: 1px solid var(--ink-line);
+      font-size: 0.8125rem;
+      font-weight: 600;
+      color: var(--ink);
+      background-color: var(--porcelain);
+      flex-shrink: 0;
+    }
+
+    /* Tasks panel */
+    .task-add-form {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .text-input {
+      flex: 1;
+      min-width: 0;
+      min-height: 44px;
+      padding: 0 12px;
+      border-radius: 12px;
+      border: 1.5px solid var(--ink-line);
+      background-color: #ffffff;
+      color: var(--ink);
+      font-family: inherit;
+      font-size: 0.9375rem;
+    }
+
+    .text-input:focus {
+      border-color: var(--ink);
+      outline: none;
+    }
+
+    .btn-solid-ink {
+      min-height: 44px;
+      padding: 0 16px;
+      border-radius: 12px;
+      background-color: var(--ink);
+      color: var(--porcelain);
+      font-size: 0.9375rem;
+      font-weight: 600;
+      flex-shrink: 0;
+      transition: opacity 150ms ease;
+    }
+
+    .btn-solid-ink:hover {
+      opacity: 0.88;
+    }
+
+    .btn-outline-ink {
+      min-height: 44px;
+      padding: 0 12px;
+      border-radius: 12px;
+      border: 1.5px solid var(--ink-line);
+      color: var(--ink);
+      font-size: 0.875rem;
+      font-weight: 600;
+      flex-shrink: 0;
+    }
+
+    .btn-outline-ink:hover {
+      background-color: rgba(32, 23, 21, 0.06);
+    }
+
+    .task-list {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+    }
+
+    .task-item {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      padding: 6px 0;
+      border-bottom: 1px solid var(--ink-line);
+    }
+
+    .task-item:last-child {
+      border-bottom: none;
+    }
+
+    .task-icon-btn {
+      min-width: 44px;
+      min-height: 44px;
+      border-radius: 10px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--ink-soft);
+      flex-shrink: 0;
+      transition: background-color 140ms ease, color 140ms ease;
+    }
+
+    .task-icon-btn:hover {
+      background-color: rgba(32, 23, 21, 0.07);
+      color: var(--ink);
+    }
+
+    .task-check-box {
+      width: 20px;
+      height: 20px;
+      border-radius: 6px;
+      border: 1.75px solid var(--ink);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      background-color: transparent;
+      color: var(--porcelain);
+    }
+
+    .task-item.is-done .task-check-box {
+      background-color: var(--ink);
+    }
+
+    .task-select {
+      flex: 1;
+      min-width: 0;
+      min-height: 44px;
+      padding: 6px 8px;
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      text-align: left;
+      color: var(--ink);
+      transition: background-color 140ms ease;
+    }
+
+    .task-select:hover {
+      background-color: rgba(32, 23, 21, 0.05);
+    }
+
+    .task-active-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background-color: var(--mode-color);
+      flex-shrink: 0;
+    }
+
+    .task-title {
+      flex: 1;
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      font-size: 0.9375rem;
+      font-weight: 500;
+    }
+
+    .task-item.is-active .task-title {
+      font-weight: 700;
+    }
+
+    .task-item.is-done .task-title {
+      text-decoration: line-through;
+      opacity: 0.68;
+    }
+
+    .task-count {
+      font-size: 0.8125rem;
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+      color: var(--ink-soft);
+      padding: 2px 7px;
+      border-radius: 999px;
+      border: 1px solid var(--ink-line);
+      flex-shrink: 0;
+    }
+
+    .task-edit-row {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      min-width: 0;
+    }
+
+    /* Stats panel */
+    .stats-summary {
+      display: flex;
+      gap: 28px;
+      padding-bottom: 16px;
+      border-bottom: 1px solid var(--ink-line);
+    }
+
+    .stat-block {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .stat-value {
+      font-size: 2rem;
+      font-weight: 800;
+      line-height: 1.05;
+      letter-spacing: -0.03em;
+      font-variant-numeric: tabular-nums;
+      color: var(--ink);
+    }
+
+    .stat-caption {
+      font-size: 0.875rem;
+      font-weight: 500;
+      color: var(--ink-soft);
+    }
+
+    .chart-grid {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      gap: 8px;
+      align-items: end;
+      height: 160px;
+      padding-top: 24px;
+    }
+
+    .chart-col {
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 6px;
+    }
+
+    .chart-min {
+      font-size: 0.75rem;
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+      color: var(--ink-soft);
+      line-height: 1;
+    }
+
+    .chart-bar-track {
+      flex: 1;
+      width: 100%;
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+    }
+
+    .chart-bar {
+      width: 100%;
+      max-width: 28px;
+      min-height: 4px;
+      border-radius: 6px 6px 2px 2px;
+      background-color: rgba(32, 23, 21, 0.22);
+      transition: height 240ms var(--ease-out);
+    }
+
+    .chart-bar.has-data {
+      background-color: var(--ink);
+    }
+
+    .chart-col.is-today .chart-bar.has-data {
+      background-color: var(--mode-color);
+    }
+
+    .chart-day {
+      font-size: 0.8125rem;
+      font-weight: 600;
+      color: var(--ink-soft);
+    }
+
+    .chart-col.is-today .chart-day {
+      color: var(--ink);
+      font-weight: 700;
+    }
+
+    /* Settings panel */
+    .setting-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      min-height: 48px;
+    }
+
+    .setting-text {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      min-width: 0;
+    }
+
+    .setting-name {
+      font-size: 0.9375rem;
+      font-weight: 600;
+      color: var(--ink);
+    }
+
+    .setting-desc {
+      font-size: 0.8125rem;
+      color: var(--ink-soft);
+      line-height: 1.4;
+    }
+
+    .num-wrap {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .num-input {
+      width: 68px;
+      min-height: 44px;
+      padding: 0 8px;
+      border-radius: 10px;
+      border: 1.5px solid var(--ink-line);
+      background-color: #ffffff;
+      color: var(--ink);
+      font-family: inherit;
+      font-size: 0.9375rem;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      text-align: center;
+    }
+
+    .num-input:focus {
+      border-color: var(--ink);
+      outline: none;
+    }
+
+    .num-unit {
+      font-size: 0.875rem;
+      color: var(--ink-soft);
+      font-weight: 500;
+    }
+
+    .toggle-btn {
+      min-width: 52px;
+      min-height: 44px;
+      padding: 8px 2px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .toggle-track {
+      width: 48px;
+      height: 28px;
+      border-radius: 999px;
+      border: 1.5px solid var(--ink);
+      background-color: rgba(32, 23, 21, 0.12);
+      position: relative;
+      transition: background-color 180ms ease;
+    }
+
+    .toggle-thumb {
+      position: absolute;
+      top: 2px;
+      left: 2px;
+      width: 21px;
+      height: 21px;
+      border-radius: 50%;
+      background-color: var(--porcelain);
+      border: 1.5px solid var(--ink);
+      transition: transform 200ms var(--ease-out);
+    }
+
+    .toggle-btn[aria-checked="true"] .toggle-track {
+      background-color: var(--mode-color);
+    }
+
+    .toggle-btn[aria-checked="true"] .toggle-thumb {
+      transform: translateX(20px);
+    }
+
+    .range-row {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .range-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 0.9375rem;
+      font-weight: 600;
+      color: var(--ink);
+    }
+
+    .range-val {
+      font-variant-numeric: tabular-nums;
+      font-size: 0.875rem;
+      color: var(--ink-soft);
+    }
+
+    .range-input {
+      width: 100%;
+      min-height: 44px;
+      margin: 0;
+      accent-color: var(--mode-color);
+      cursor: pointer;
+    }
+
+    /* Wallpaper upload dropzone */
+    .wall-dropzone {
+      border: 1.5px dashed rgba(32, 23, 21, 0.34);
+      border-radius: 14px;
+      padding: 14px;
+      background-color: rgba(32, 23, 21, 0.025);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+      text-align: center;
+      transition: border-color 150ms ease, background-color 150ms ease;
+    }
+
+    .wall-dropzone.is-dragover {
+      border-color: var(--mode-color);
+      background-color: rgba(32, 23, 21, 0.07);
+    }
+
+    .wall-drop-hint {
+      margin: 0;
+      font-size: 0.8125rem;
+      color: var(--ink-soft);
+    }
+
+    .wall-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+
+    .wall-error {
+      margin: 0;
+      padding: 8px 12px;
+      border-radius: 10px;
+      background-color: rgba(200, 54, 30, 0.12);
+      border: 1px solid rgba(200, 54, 30, 0.35);
+      color: #8f1d0b;
+      font-size: 0.875rem;
+      font-weight: 500;
+    }
+
+    .wall-error[hidden] {
+      display: none;
+    }
+
+    /* Sounds panel */
+    .ambient-list {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .ambient-item {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      padding: 6px 0;
+      border-bottom: 1px solid var(--ink-line);
+    }
+
+    .ambient-item:last-child {
+      border-bottom: none;
+    }
+
+    .ambient-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .ambient-toggle {
+      flex: 1;
+      min-width: 0;
+      min-height: 44px;
+      padding: 0 8px 0 4px;
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      text-align: left;
+      color: var(--ink);
+      font-size: 0.9375rem;
+      font-weight: 500;
+      transition: background-color 140ms ease;
+    }
+
+    .ambient-toggle:hover:not(:disabled) {
+      background-color: rgba(32, 23, 21, 0.05);
+    }
+
+    .ambient-toggle:disabled {
+      opacity: 0.52;
+      cursor: not-allowed;
+    }
+
+    .ambient-item.is-active .ambient-toggle {
+      font-weight: 700;
+    }
+
+    .ambient-icon {
+      width: 20px;
+      height: 20px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      color: var(--ink);
+    }
+
+    .ambient-item.is-active .ambient-icon {
+      color: var(--mode-color);
+    }
+
+    .ambient-state {
+      font-size: 0.8125rem;
+      font-weight: 600;
+      color: var(--ink-soft);
+      flex-shrink: 0;
+    }
+
+    .ambient-vol-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding-left: 34px;
+    }
+
+    .ambient-vol-row[hidden] {
+      display: none;
+    }
+
+    .ambient-vol-pct {
+      min-width: 38px;
+      text-align: right;
+      font-size: 0.8125rem;
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+      color: var(--ink-soft);
+    }
+
+    .player-card {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      padding: 12px;
+      border-radius: 14px;
+      border: 1.5px solid var(--ink-line);
+      background-color: rgba(32, 23, 21, 0.03);
+    }
+
+    .player-now {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .player-title {
+      font-size: 0.9375rem;
+      font-weight: 700;
+      color: var(--ink);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      min-width: 0;
+    }
+
+    .player-time {
+      font-size: 0.8125rem;
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+      color: var(--ink-soft);
+      flex-shrink: 0;
+    }
+
+    .player-transport {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 4px;
+    }
+
+    .player-btn {
+      min-width: 44px;
+      min-height: 44px;
+      padding: 0 10px;
+      border-radius: 10px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      color: var(--ink);
+      font-size: 0.8125rem;
+      font-weight: 600;
+      transition: background-color 140ms ease;
+    }
+
+    .player-btn:hover:not(:disabled) {
+      background-color: rgba(32, 23, 21, 0.08);
+    }
+
+    .player-btn:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+    }
+
+    .player-btn.is-primary {
+      background-color: var(--ink);
+      color: var(--porcelain);
+      border-radius: 999px;
+      padding: 0 16px;
+    }
+
+    .player-btn.is-primary:hover:not(:disabled) {
+      background-color: var(--ink);
+      opacity: 0.88;
+    }
+
+    .player-btn.is-on {
+      color: var(--mode-color);
+      background-color: rgba(32, 23, 21, 0.08);
+    }
+
+    .song-list {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+    }
+
+    .song-item {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      padding: 4px 0;
+      border-bottom: 1px solid var(--ink-line);
+    }
+
+    .song-item:last-child {
+      border-bottom: none;
+    }
+
+    .song-select {
+      flex: 1;
+      min-width: 0;
+      min-height: 44px;
+      padding: 0 8px;
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      text-align: left;
+      color: var(--ink);
+      font-size: 0.9375rem;
+      font-weight: 500;
+    }
+
+    .song-select:hover {
+      background-color: rgba(32, 23, 21, 0.05);
+    }
+
+    .song-item.is-active .song-select {
+      font-weight: 700;
+    }
+
+    .song-name {
+      flex: 1;
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    /* Mobile adjustments (360px+) */
+    @media (max-width: 767px) {
+      .topbar {
+        padding: 14px 16px 6px;
+        flex-wrap: wrap;
+        gap: 6px;
+      }
+
+      .brand {
+        font-size: 1.0625rem;
+      }
+
+      .nav-links {
+        gap: 0;
+        margin-left: auto;
+      }
+
+      .nav-btn {
+        padding: 0 9px;
+        font-size: 0.875rem;
+      }
+
+      .stage {
+        padding: 14px 16px 20px;
+      }
+
+      .timer-panel {
+        gap: 18px;
+      }
+
+      html.has-wallpaper.solid-backdrop .timer-panel {
+        padding: 20px 16px 18px;
+        border-radius: 22px;
+      }
+
+      .mode-tab {
+        padding: 0 13px;
+        font-size: 0.875rem;
+      }
+
+      .dial-shell {
+        height: 76px;
+      }
+
+      /* Bottom sheet on phones */
+      .sheet {
+        top: auto;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        width: 100%;
+        max-height: 82dvh;
+        border-left: none;
+        border-top: 2px solid var(--ink);
+        border-radius: 22px 22px 0 0;
+        transform: translateY(100%);
+        box-shadow: 0 -10px 32px rgba(32, 23, 21, 0.24);
+      }
+
+      .sheet.is-open {
+        transform: translateY(0);
+      }
+
+      .sheet-grab {
+        display: block;
+        width: 40px;
+        height: 4px;
+        border-radius: 999px;
+        background-color: rgba(32, 23, 21, 0.22);
+        margin: 10px auto 0;
+      }
+    }
+
+    @media (max-width: 399px) {
+      .topbar {
+        justify-content: space-between;
+      }
+      .nav-links {
+        width: 100%;
+        justify-content: space-between;
+      }
+      .nav-btn {
+        padding: 0 8px;
+      }
+      .mode-tab {
+        padding: 0 10px;
+        font-size: 0.8125rem;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *,
+      *::before,
+      *::after {
+        transition-duration: 0.01ms !important;
+        animation-duration: 0.01ms !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="wallpaper-layer" id="wallpaper-layer" hidden aria-hidden="true">
+    <img class="wallpaper-img" id="wallpaper-img" alt="" />
+    <div class="wallpaper-dim" id="wallpaper-dim"></div>
+  </div>
+  <div class="atmosphere" aria-hidden="true"></div>
+
+  <header class="topbar">
+    <a href="#" class="brand" aria-label="Windup home">
+      <svg class="brand-mark" viewBox="0 0 28 28" fill="none" aria-hidden="true">
+        <path d="M14 5.5V3M11.5 3h5" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+        <path d="M11 7.5c1-.8 2-.8 3 0 1-.8 2-.8 3 0" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" />
+        <rect x="4.5" y="7.5" width="19" height="16.5" rx="8.25" stroke="currentColor" stroke-width="2" />
+        <path d="M14 11.5v4.5l3 1.75" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+      </svg>
+      <span>Windup</span>
+    </a>
+
+    <nav class="nav-links" aria-label="Panels">
+      <button type="button" class="nav-btn" data-panel="tasks" aria-expanded="false">Tasks</button>
+      <button type="button" class="nav-btn" data-panel="stats" aria-expanded="false">Stats</button>
+      <button type="button" class="nav-btn" data-panel="sounds" aria-expanded="false">Sounds</button>
+      <button type="button" class="nav-btn" data-panel="settings" aria-expanded="false">Settings</button>
+    </nav>
+  </header>
+
+  <main class="stage">
+    <div class="timer-panel">
+      <div class="mode-switch" role="tablist" aria-label="Timer mode">
+      <div class="mode-pill-bg" aria-hidden="true"></div>
+      <button type="button" class="mode-tab" role="tab" data-mode="focus" aria-selected="true">Focus</button>
+      <button type="button" class="mode-tab" role="tab" data-mode="short" aria-selected="false">Short break</button>
+      <button type="button" class="mode-tab" role="tab" data-mode="long" aria-selected="false">Long break</button>
+    </div>
+
+    <div class="clock-wrap">
+      <div class="clock" id="clock" aria-label="25 minutes 00 seconds">
+        <span class="clock-digit">2</span><span class="clock-digit">5</span><span class="clock-sep" aria-hidden="true">:</span><span class="clock-digit">0</span><span class="clock-digit">0</span>
+      </div>
+      <span class="fast-badge" id="fast-badge" hidden>Fast test (1 min = 1 sec)</span>
+    </div>
+
+    <div class="dial-unit">
+      <div
+        class="dial-shell"
+        id="dial"
+        role="slider"
+        tabindex="0"
+        aria-label="Session minutes"
+        aria-valuemin="1"
+        aria-valuemax="60"
+        aria-valuenow="25"
+        aria-valuetext="25 minutes"
+      >
+        <div class="dial-needle" aria-hidden="true"></div>
+        <div class="dial-track" id="dial-track" aria-hidden="true"></div>
+      </div>
+      <div class="dial-pointer" aria-hidden="true">
+        <svg width="14" height="10" viewBox="0 0 14 10" fill="none">
+          <path d="M7 1L13 9H1L7 1Z" fill="currentColor" />
+        </svg>
+      </div>
+    </div>
+
+    <div class="controls">
+      <button type="button" class="btn-primary" id="start-btn">Start</button>
+      <div class="secondary-actions">
+        <button type="button" class="btn-quiet" id="reset-btn">Reset</button>
+        <button type="button" class="btn-quiet" id="skip-btn">Skip</button>
+      </div>
+    </div>
+
+    <div class="session-notice" id="session-notice" role="status" hidden>
+      <span id="session-notice-text"></span>
+      <button type="button" class="notice-dismiss" id="notice-dismiss" aria-label="Dismiss message">
+        <svg width="14" height="14" viewBox="0 0 14 14" fill="none" aria-hidden="true">
+          <path d="M3.5 3.5l7 7M10.5 3.5l-7 7" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" />
+        </svg>
+      </button>
+    </div>
+
+    <div class="session-meta">
+      <button type="button" class="working-on" id="working-on-btn">
+        Working on: <strong id="working-on-title">Write chapter 2</strong>
+      </button>
+      <div class="cycle-dots" id="cycle-dots" aria-label="0 of 4 focus sessions completed">
+        <span class="cycle-dot" aria-hidden="true"></span>
+        <span class="cycle-dot" aria-hidden="true"></span>
+        <span class="cycle-dot" aria-hidden="true"></span>
+        <span class="cycle-dot" aria-hidden="true"></span>
+      </div>
+    </div>
+
+    <div class="audio-bar" id="audio-bar" hidden>
+      <span class="audio-label">
+        <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+          <path d="M3 6.5h2.5L9 3.5v9l-3.5-3H3v-3z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" />
+          <path d="M11.5 5.5a3.5 3.5 0 010 5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" />
+        </svg>
+        <span class="audio-label-text" id="audio-bar-text"></span>
+      </span>
+      <button type="button" class="audio-pause" id="audio-bar-btn">pause</button>
+    </div>
+
+    <div class="sr-only" id="sr-status" aria-live="polite" aria-atomic="true"></div>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <a
+      class="footer-link"
+      href="https://github.com/zainul-aabdeen"
+      target="_blank"
+      rel="noopener noreferrer"
+    >
+      <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
+        <path fill-rule="evenodd" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z" />
+      </svg>
+      <span>zainul-aabdeen</span>
+    </a>
+  </footer>
+
+  <div class="sheet-backdrop" id="sheet-backdrop"></div>
+  <aside class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="sheet-title" hidden>
+    <div class="sheet-grab" aria-hidden="true"></div>
+    <div class="sheet-header">
+      <h2 class="sheet-title" id="sheet-title">Tasks</h2>
+      <button type="button" class="sheet-close" id="sheet-close" aria-label="Close panel">
+        <svg width="18" height="18" viewBox="0 0 18 18" fill="none" aria-hidden="true">
+          <path d="M4.5 4.5l9 9M13.5 4.5l-9 9" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" />
+        </svg>
+      </button>
+    </div>
+    <div class="sheet-body" id="sheet-body"></div>
+  </aside>
+
+  <script>
+    (function () {
+      const MODE_LABELS = {
+        focus: "Focus",
+        short: "Short break",
+        long: "Long break"
+      };
+
+      const DEFAULT_MINUTES = {
+        focus: 25,
+        short: 5,
+        long: 15
+      };
+
+      const IS_FAST = new URLSearchParams(window.location.search).get("fast") === "1";
+      const IS_FILE_PROTOCOL = window.location.protocol === "file:";
+      const MINUTE_MS = IS_FAST ? 1000 : 60000;
+      const STORAGE_KEY = IS_FAST ? "windup_state_fast_v1" : "windup_state_v1";
+      const TICK_STEP_PX = 18;
+      const MAX_RECORDED_IDS = 30;
+
+      const htmlEl = document.documentElement;
+      const wallpaperLayer = document.getElementById("wallpaper-layer");
+      const wallpaperImg = document.getElementById("wallpaper-img");
+      const wallpaperDim = document.getElementById("wallpaper-dim");
+      const clockEl = document.getElementById("clock");
+      const fastBadgeEl = document.getElementById("fast-badge");
+      const dialEl = document.getElementById("dial");
+      const dialTrack = document.getElementById("dial-track");
+      const startBtn = document.getElementById("start-btn");
+      const resetBtn = document.getElementById("reset-btn");
+      const skipBtn = document.getElementById("skip-btn");
+      const modeTabs = document.querySelectorAll(".mode-tab");
+      const navBtns = document.querySelectorAll(".nav-btn");
+      const workingOnBtn = document.getElementById("working-on-btn");
+      const workingOnTitleEl = document.getElementById("working-on-title");
+      const cycleDotsEl = document.getElementById("cycle-dots");
+      const audioBarEl = document.getElementById("audio-bar");
+      const audioBarTextEl = document.getElementById("audio-bar-text");
+      const audioBarBtnEl = document.getElementById("audio-bar-btn");
+      const noticeEl = document.getElementById("session-notice");
+      const noticeTextEl = document.getElementById("session-notice-text");
+      const noticeDismissEl = document.getElementById("notice-dismiss");
+      const srStatusEl = document.getElementById("sr-status");
+
+      const sheet = document.getElementById("sheet");
+      const sheetBackdrop = document.getElementById("sheet-backdrop");
+      const sheetTitle = document.getElementById("sheet-title");
+      const sheetBody = document.getElementById("sheet-body");
+      const sheetClose = document.getElementById("sheet-close");
+
+      const reducedMotionQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
+
+      function clampMinutes(val, fallback) {
+        const n = Math.round(Number(val));
+        if (!Number.isFinite(n)) return fallback;
+        return Math.max(1, Math.min(60, n));
+      }
+
+      function getLocalDateKey(date) {
+        const d = date || new Date();
+        const y = d.getFullYear();
+        const m = String(d.getMonth() + 1).padStart(2, "0");
+        const day = String(d.getDate()).padStart(2, "0");
+        return `${y}-${m}-${day}`;
+      }
+
+      function makeId() {
+        if (window.crypto && typeof window.crypto.randomUUID === "function") {
+          return window.crypto.randomUUID();
+        }
+        return Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 9);
+      }
+
+      function safeReadStorage() {
+        try {
+          const raw = window.localStorage.getItem(STORAGE_KEY);
+          if (!raw) return null;
+          return JSON.parse(raw);
+        } catch (_) {
+          return null;
+        }
+      }
+
+      function safeWriteStorage(nextState) {
+        try {
+          window.localStorage.setItem(STORAGE_KEY, JSON.stringify(nextState));
+        } catch (_) {
+          /* App keeps working in memory if storage fails */
+        }
+      }
+
+      const AMBIENT_TRACKS = [
+        { id: "rain", label: "Rain", src: "sounds/rain.mp3", generated: false },
+        { id: "forest", label: "Forest", src: "sounds/forest.mp3", generated: false },
+        { id: "waves", label: "Ocean waves", src: "sounds/waves.mp3", generated: false },
+        { id: "fire", label: "Fireplace", src: "sounds/fire.mp3", generated: false },
+        { id: "cafe", label: "Café", src: "sounds/cafe.mp3", generated: false },
+        { id: "night", label: "Night crickets", src: "sounds/night.mp3", generated: false },
+        { id: "white", label: "White noise", src: null, generated: true },
+        { id: "brown", label: "Brown noise", src: null, generated: true }
+      ];
+
+      function createDefaultAudioState() {
+        const ambient = {};
+        AMBIENT_TRACKS.forEach((t) => {
+          ambient[t.id] = { enabled: false, volume: 65 };
+        });
+        return {
+          ambient,
+          songVolume: 80,
+          activeSongId: null,
+          shuffle: false,
+          repeat: "off",
+          startWithFocus: false,
+          pauseOnBreaks: false,
+          wasPlaying: false,
+          songDesired: false
+        };
+      }
+
+      function createDefaultSettings() {
+        return {
+          durations: {
+            focus: DEFAULT_MINUTES.focus,
+            short: DEFAULT_MINUTES.short,
+            long: DEFAULT_MINUTES.long
+          },
+          autoStart: false,
+          bellVolume: 80,
+          tactileSounds: true,
+          notifications: false,
+          keepAwake: false,
+          wallpaper: {
+            dim: 25,
+            blur: 0,
+            transparentBackdrop: true,
+            transparentDial: true
+          }
+        };
+      }
+
+      function createDefaultState() {
+        return {
+          mode: "focus",
+          status: "idle",
+          durationMinutes: DEFAULT_MINUTES.focus,
+          remainingMs: DEFAULT_MINUTES.focus * MINUTE_MS,
+          endsAt: null,
+          cycleCount: 0,
+          todayFocusCount: 0,
+          sessionId: makeId(),
+          recordedSessionIds: [],
+          settings: createDefaultSettings(),
+          audio: createDefaultAudioState(),
+          tasks: [
+            { id: "task-default", title: "Write chapter 2", done: false, sessions: 0 }
+          ],
+          activeTaskId: "task-default",
+          dailyStats: {},
+          updatedAt: Date.now()
+        };
+      }
+
+      function mergeSavedState(saved) {
+        const base = createDefaultState();
+        if (!saved || typeof saved !== "object") return base;
+        const merged = Object.assign(base, saved);
+        const defSettings = createDefaultSettings();
+        const savedSettings = saved.settings && typeof saved.settings === "object" ? saved.settings : {};
+        const savedDurations = savedSettings.durations && typeof savedSettings.durations === "object" ? savedSettings.durations : {};
+        const savedWallpaper = savedSettings.wallpaper && typeof savedSettings.wallpaper === "object" ? savedSettings.wallpaper : {};
+        merged.settings = Object.assign(defSettings, savedSettings, {
+          durations: {
+            focus: clampMinutes(savedDurations.focus, DEFAULT_MINUTES.focus),
+            short: clampMinutes(savedDurations.short, DEFAULT_MINUTES.short),
+            long: clampMinutes(savedDurations.long, DEFAULT_MINUTES.long)
+          },
+          wallpaper: {
+            dim: Math.max(0, Math.min(75, Number.isFinite(Number(savedWallpaper.dim)) ? Number(savedWallpaper.dim) : 25)),
+            blur: Math.max(0, Math.min(24, Number.isFinite(Number(savedWallpaper.blur)) ? Number(savedWallpaper.blur) : 0)),
+            transparentBackdrop: savedWallpaper.transparentBackdrop !== false,
+            transparentDial: savedWallpaper.transparentDial !== false
+          }
+        });
+
+        const defAudio = createDefaultAudioState();
+        const savedAudio = saved.audio && typeof saved.audio === "object" ? saved.audio : {};
+        const mergedAmbient = {};
+        AMBIENT_TRACKS.forEach((t) => {
+          const item = savedAudio.ambient && savedAudio.ambient[t.id] ? savedAudio.ambient[t.id] : {};
+          const vol = Number.isFinite(Number(item.volume)) ? Math.max(0, Math.min(100, Number(item.volume))) : 65;
+          mergedAmbient[t.id] = {
+            enabled: Boolean(item.enabled),
+            volume: vol
+          };
+        });
+        merged.audio = Object.assign(defAudio, savedAudio, {
+          ambient: mergedAmbient,
+          songVolume: Number.isFinite(Number(savedAudio.songVolume))
+            ? Math.max(0, Math.min(100, Number(savedAudio.songVolume)))
+            : 80,
+          repeat: ["off", "all", "once", "twice", "one"].includes(savedAudio.repeat) ? savedAudio.repeat : "off"
+        });
+
+        if (!Array.isArray(saved.tasks)) {
+          merged.tasks = base.tasks;
+        }
+        if (!saved.dailyStats || typeof saved.dailyStats !== "object") {
+          merged.dailyStats = {};
+        }
+        return merged;
+      }
+
+      function getModeDefaultMinutes(mode) {
+        return clampMinutes(state.settings.durations[mode], DEFAULT_MINUTES[mode]);
+      }
+
+      let state = createDefaultState();
+      let activePanel = null;
+      let editingTaskId = null;
+      let tickWorker = null;
+      let fallbackTimerId = null;
+      let audioCtx = null;
+      let noiseBuffer = null;
+      let wakeLockSentinel = null;
+      let scheduledBell = null;
+      const bellPlayedSessionIds = new Set();
+
+      /* Wallpaper & IndexedDB state */
+      const DB_NAME = "windup_db";
+      const DB_VERSION = 1;
+      const STORE_ASSETS = "assets";
+      const STORE_SONGS = "songs";
+      const WALLPAPER_KEY = "wallpaper";
+      let wallpaperObjectUrl = null;
+      let wallpaperMeta = null;
+      let wallpaperError = "";
+
+      /* Phase 6: Audio engine state */
+      let duckGainNode = null;
+      let ambientMasterGain = null;
+      let songGainNode = null;
+      let duckMultiplier = 1;
+      let duckRestoreTimer = null;
+
+      const ambientAvailability = {};
+      AMBIENT_TRACKS.forEach((t) => {
+        ambientAvailability[t.id] = t.generated ? "ready" : "unknown";
+      });
+      let ambientProbed = false;
+      const activeAmbient = {}; /* id -> { kind, stop(), setVolume(pct) } */
+      const decodedAmbientBuffers = {}; /* id -> AudioBuffer */
+
+      let songsList = [];
+      let songsLoaded = false;
+      let songError = "";
+      let ambientError = "";
+      let audioMasterPaused = false;
+      let pausedForBreak = false;
+      let needsTapToResume = false;
+      let persistedStorageAsked = false;
+
+      let songAudioEl = null;
+      let songMediaSource = null;
+      let currentSongObjectUrl = null;
+      let isSongPlaying = false;
+      let isSeekingSong = false;
+      let songPlayHistory = [];
+      let repeatRemaining = 0;
+
+      function getDuckMaster(ctx) {
+        if (!ctx) return null;
+        if (!duckGainNode) {
+          duckGainNode = ctx.createGain();
+          duckGainNode.gain.setValueAtTime(1, ctx.currentTime);
+          duckGainNode.connect(ctx.destination);
+        }
+        return duckGainNode;
+      }
+
+      function getAmbientMaster(ctx) {
+        if (!ctx) return null;
+        if (!ambientMasterGain) {
+          ambientMasterGain = ctx.createGain();
+          ambientMasterGain.gain.setValueAtTime(1, ctx.currentTime);
+          ambientMasterGain.connect(getDuckMaster(ctx));
+        }
+        return ambientMasterGain;
+      }
+
+      function updateFileProtocolVolumes() {
+        const songTarget = Math.max(0, Math.min(1, state.audio.songVolume / 100));
+        if (songAudioEl) {
+          if (IS_FILE_PROTOCOL || !songGainNode) {
+            songAudioEl.volume = Math.max(0, Math.min(1, songTarget * duckMultiplier));
+          }
+        }
+        Object.keys(activeAmbient).forEach((id) => {
+          const handle = activeAmbient[id];
+          if (handle && typeof handle.syncDuck === "function") {
+            handle.syncDuck();
+          }
+        });
+      }
+
+      function triggerBellDucking() {
+        if (state.settings.bellVolume <= 0) return;
+        const hasAudio = isAnyAmbientPlaying() || isSongPlaying;
+        if (!hasAudio) return;
+
+        if (duckRestoreTimer !== null) {
+          window.clearTimeout(duckRestoreTimer);
+          duckRestoreTimer = null;
+        }
+
+        duckMultiplier = 0.18;
+        if (audioCtx && duckGainNode && audioCtx.state === "running") {
+          const now = audioCtx.currentTime;
+          duckGainNode.gain.cancelScheduledValues(now);
+          duckGainNode.gain.setValueAtTime(duckGainNode.gain.value, now);
+          duckGainNode.gain.linearRampToValueAtTime(0.18, now + 0.08);
+          duckGainNode.gain.setValueAtTime(0.18, now + 1.6);
+          duckGainNode.gain.linearRampToValueAtTime(1, now + 2.4);
+        }
+        updateFileProtocolVolumes();
+
+        duckRestoreTimer = window.setTimeout(() => {
+          duckMultiplier = 1;
+          duckRestoreTimer = null;
+          updateFileProtocolVolumes();
+        }, 2400);
+      }
+
+      function ensureAudioContext() {
+        try {
+          const Ctx = window.AudioContext || window.webkitAudioContext;
+          if (!Ctx) return null;
+          if (!audioCtx) {
+            audioCtx = new Ctx();
+          }
+          if (audioCtx.state === "suspended") {
+            audioCtx.resume().catch(() => {});
+          }
+          return audioCtx;
+        } catch (_) {
+          return null;
+        }
+      }
+
+      function getNoiseBuffer(ctx) {
+        if (noiseBuffer && noiseBuffer.sampleRate === ctx.sampleRate) {
+          return noiseBuffer;
+        }
+        const length = Math.floor(ctx.sampleRate * 0.03);
+        const buf = ctx.createBuffer(1, length, ctx.sampleRate);
+        const data = buf.getChannelData(0);
+        for (let i = 0; i < length; i += 1) {
+          data[i] = Math.random() * 2 - 1;
+        }
+        noiseBuffer = buf;
+        return buf;
+      }
+
+      function playWindClick() {
+        if (!state.settings.tactileSounds) return;
+        const ctx = ensureAudioContext();
+        if (!ctx || ctx.state === "closed") return;
+        try {
+          if (ctx.state === "suspended") return;
+          const now = ctx.currentTime;
+
+          /* Mechanical dial detent body (smooth woody/brass tick) */
+          const body = ctx.createOscillator();
+          body.type = "triangle";
+          body.frequency.setValueAtTime(760, now);
+          body.frequency.exponentialRampToValueAtTime(240, now + 0.016);
+
+          const bodyGain = ctx.createGain();
+          bodyGain.gain.setValueAtTime(0.0001, now);
+          bodyGain.gain.linearRampToValueAtTime(0.024, now + 0.0018);
+          bodyGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.018);
+
+          body.connect(bodyGain);
+          bodyGain.connect(ctx.destination);
+          body.start(now);
+          body.stop(now + 0.022);
+
+          /* Subtle high-precision ratchet click accent */
+          const ping = ctx.createOscillator();
+          ping.type = "sine";
+          ping.frequency.setValueAtTime(2150, now);
+          ping.frequency.exponentialRampToValueAtTime(1180, now + 0.007);
+
+          const pingGain = ctx.createGain();
+          pingGain.gain.setValueAtTime(0.0001, now);
+          pingGain.gain.linearRampToValueAtTime(0.012, now + 0.001);
+          pingGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.009);
+
+          ping.connect(pingGain);
+          pingGain.connect(ctx.destination);
+          ping.start(now);
+          ping.stop(now + 0.012);
+        } catch (_) {
+          /* Ignore audio errors if blocked */
+        }
+      }
+
+      function playButtonClick() {
+        if (!state.settings.tactileSounds) return;
+        const ctx = ensureAudioContext();
+        if (!ctx || ctx.state === "closed") return;
+        try {
+          const trigger = () => {
+            const now = ctx.currentTime;
+            const osc = ctx.createOscillator();
+            osc.type = "sine";
+            osc.frequency.setValueAtTime(380, now);
+            osc.frequency.exponentialRampToValueAtTime(210, now + 0.022);
+
+            const gain = ctx.createGain();
+            gain.gain.setValueAtTime(0.0001, now);
+            gain.gain.linearRampToValueAtTime(0.016, now + 0.004);
+            gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.026);
+
+            osc.connect(gain);
+            gain.connect(ctx.destination);
+            osc.start(now);
+            osc.stop(now + 0.03);
+          };
+          if (ctx.state === "suspended") {
+            ctx.resume().then(trigger).catch(() => {});
+          } else {
+            trigger();
+          }
+        } catch (_) {
+          /* Ignore audio errors */
+        }
+      }
+
+      /* Soft Web Audio end bell: scheduled on audio clock, never played twice */
+      function cancelScheduledBell() {
+        if (!scheduledBell) return;
+        const nodes = scheduledBell.nodes || [];
+        nodes.forEach((node) => {
+          try {
+            node.stop();
+          } catch (_) {}
+          try {
+            node.disconnect();
+          } catch (_) {}
+        });
+        scheduledBell = null;
+      }
+
+      function buildBellAt(ctx, startAt, volumePct) {
+        const vol = Math.max(0, Math.min(1, volumePct / 100));
+        if (vol <= 0.001) return [];
+
+        const master = ctx.createGain();
+        master.gain.setValueAtTime(vol * 0.42, startAt);
+        master.connect(ctx.destination);
+
+        const partials = [
+          { freq: 528, gain: 0.55, decay: 1.9 },
+          { freq: 1056, gain: 0.25, decay: 1.35 },
+          { freq: 1584, gain: 0.12, decay: 0.9 }
+        ];
+
+        const nodes = [];
+        partials.forEach((p) => {
+          const osc = ctx.createOscillator();
+          osc.type = "sine";
+          osc.frequency.setValueAtTime(p.freq, startAt);
+
+          const env = ctx.createGain();
+          env.gain.setValueAtTime(0.0001, startAt);
+          env.gain.linearRampToValueAtTime(p.gain, startAt + 0.008);
+          env.gain.exponentialRampToValueAtTime(0.0001, startAt + p.decay);
+
+          osc.connect(env);
+          env.connect(master);
+          osc.start(startAt);
+          osc.stop(startAt + p.decay + 0.05);
+          nodes.push(osc);
+        });
+        return nodes;
+      }
+
+      function scheduleEndBell(remainingMs) {
+        cancelScheduledBell();
+        if (state.settings.bellVolume <= 0) return;
+        const ctx = ensureAudioContext();
+        if (!ctx || ctx.state === "closed") return;
+
+        const targetSessionId = state.sessionId;
+        const runSchedule = () => {
+          if (state.status !== "running" || state.sessionId !== targetSessionId) return;
+          if (bellPlayedSessionIds.has(targetSessionId)) return;
+          const liveRemaining = getRemainingMs();
+          const delaySec = Math.max(0.01, liveRemaining / 1000);
+          const startAt = ctx.currentTime + delaySec;
+          const nodes = buildBellAt(ctx, startAt, state.settings.bellVolume);
+          scheduledBell = {
+            sessionId: targetSessionId,
+            startAt,
+            nodes
+          };
+        };
+
+        if (ctx.state === "suspended") {
+          ctx.resume().then(runSchedule).catch(() => {});
+        } else {
+          runSchedule();
+        }
+      }
+
+      function playEndBellNow(sessionId) {
+        if (sessionId && bellPlayedSessionIds.has(sessionId)) return;
+        if (state.settings.bellVolume <= 0) return;
+        const ctx = ensureAudioContext();
+        if (!ctx || ctx.state === "closed") return;
+        const trigger = () => {
+          if (sessionId && bellPlayedSessionIds.has(sessionId)) return;
+          if (sessionId) {
+            bellPlayedSessionIds.add(sessionId);
+          }
+          triggerBellDucking();
+          buildBellAt(ctx, ctx.currentTime + 0.005, state.settings.bellVolume);
+        };
+        if (ctx.state === "suspended") {
+          ctx.resume().then(trigger).catch(() => {});
+        } else {
+          trigger();
+        }
+      }
+
+      /* IndexedDB helpers for local wallpaper & audio assets */
+      function openDb() {
+        return new Promise((resolve, reject) => {
+          if (!("indexedDB" in window)) {
+            reject(new Error("IndexedDB unavailable"));
+            return;
+          }
+          const req = window.indexedDB.open(DB_NAME, DB_VERSION);
+          req.onupgradeneeded = () => {
+            const db = req.result;
+            if (!db.objectStoreNames.contains(STORE_ASSETS)) {
+              db.createObjectStore(STORE_ASSETS);
+            }
+            if (!db.objectStoreNames.contains(STORE_SONGS)) {
+              db.createObjectStore(STORE_SONGS, { keyPath: "id" });
+            }
+          };
+          req.onsuccess = () => resolve(req.result);
+          req.onerror = () => reject(req.error || new Error("Database error"));
+        });
+      }
+
+      async function idbGet(storeName, key) {
+        const db = await openDb();
+        return new Promise((resolve, reject) => {
+          const tx = db.transaction(storeName, "readonly");
+          const req = tx.objectStore(storeName).get(key);
+          req.onsuccess = () => resolve(req.result || null);
+          req.onerror = () => reject(req.error);
+        });
+      }
+
+      async function idbPut(storeName, value, key) {
+        const db = await openDb();
+        return new Promise((resolve, reject) => {
+          const tx = db.transaction(storeName, "readwrite");
+          const store = tx.objectStore(storeName);
+          if (key !== undefined) {
+            store.put(value, key);
+          } else {
+            store.put(value);
+          }
+          tx.oncomplete = () => resolve();
+          tx.onerror = () => reject(tx.error);
+        });
+      }
+
+      async function idbDelete(storeName, key) {
+        const db = await openDb();
+        return new Promise((resolve, reject) => {
+          const tx = db.transaction(storeName, "readwrite");
+          tx.objectStore(storeName).delete(key);
+          tx.oncomplete = () => resolve();
+          tx.onerror = () => reject(tx.error);
+        });
+      }
+
+      async function idbGetAll(storeName) {
+        const db = await openDb();
+        return new Promise((resolve, reject) => {
+          const tx = db.transaction(storeName, "readonly");
+          const req = tx.objectStore(storeName).getAll();
+          req.onsuccess = () => resolve(Array.isArray(req.result) ? req.result : []);
+          req.onerror = () => reject(req.error);
+        });
+      }
+
+      function applyWallpaperStyles() {
+        const dimVal = Math.max(0, Math.min(75, state.settings.wallpaper.dim));
+        const blurVal = Math.max(0, Math.min(24, state.settings.wallpaper.blur));
+        wallpaperDim.style.setProperty("--wall-dim", String(dimVal / 100));
+        wallpaperImg.style.setProperty("--wall-blur", `${blurVal}px`);
+        htmlEl.classList.toggle("solid-backdrop", state.settings.wallpaper.transparentBackdrop === false);
+        htmlEl.classList.toggle("transparent-dial", state.settings.wallpaper.transparentDial !== false);
+      }
+
+      function applyWallpaperRecord(record) {
+        if (wallpaperObjectUrl) {
+          URL.revokeObjectURL(wallpaperObjectUrl);
+          wallpaperObjectUrl = null;
+        }
+        if (!record || !record.blob) {
+          wallpaperMeta = null;
+          wallpaperImg.removeAttribute("src");
+          wallpaperLayer.hidden = true;
+          htmlEl.classList.remove("has-wallpaper", "solid-backdrop", "transparent-dial");
+          return;
+        }
+        wallpaperObjectUrl = URL.createObjectURL(record.blob);
+        wallpaperMeta = {
+          name: record.name || "Wallpaper",
+          width: record.width || 0,
+          height: record.height || 0
+        };
+        wallpaperImg.src = wallpaperObjectUrl;
+        applyWallpaperStyles();
+        wallpaperLayer.hidden = false;
+        htmlEl.classList.add("has-wallpaper");
+      }
+
+      async function loadSavedWallpaper() {
+        try {
+          const rec = await idbGet(STORE_ASSETS, WALLPAPER_KEY);
+          applyWallpaperRecord(rec);
+          if (activePanel === "settings") {
+            renderPanelContent("settings");
+          }
+        } catch (_) {
+          /* Keep clean mode color if IndexedDB fails */
+        }
+      }
+
+      function isAcceptedImageFile(file) {
+        if (!file) return false;
+        const allowedTypes = ["image/jpeg", "image/png", "image/webp"];
+        if (allowedTypes.includes(file.type)) return true;
+        return /\.(jpe?g|png|webp)$/i.test(file.name || "");
+      }
+
+      async function processWallpaperBlob(file) {
+        if (!isAcceptedImageFile(file)) {
+          throw new Error("Unsupported file type");
+        }
+        const MAX_LONG_SIDE = 2560;
+        const tempUrl = URL.createObjectURL(file);
+        try {
+          const img = await new Promise((resolve, reject) => {
+            const el = new Image();
+            el.onload = () => resolve(el);
+            el.onerror = () => reject(new Error("Could not decode image"));
+            el.src = tempUrl;
+          });
+          const srcW = img.naturalWidth || img.width;
+          const srcH = img.naturalHeight || img.height;
+          if (!srcW || !srcH) {
+            throw new Error("Invalid image dimensions");
+          }
+
+          const longSide = Math.max(srcW, srcH);
+          if (longSide <= MAX_LONG_SIDE) {
+            return { blob: file, width: srcW, height: srcH };
+          }
+
+          const scale = MAX_LONG_SIDE / longSide;
+          const dstW = Math.max(1, Math.round(srcW * scale));
+          const dstH = Math.max(1, Math.round(srcH * scale));
+          const canvas = document.createElement("canvas");
+          canvas.width = dstW;
+          canvas.height = dstH;
+          const ctx2d = canvas.getContext("2d");
+          if (!ctx2d) {
+            throw new Error("Canvas unavailable");
+          }
+          ctx2d.drawImage(img, 0, 0, dstW, dstH);
+
+          const targetMime =
+            file.type === "image/png" || file.type === "image/webp" ? file.type : "image/jpeg";
+          const resizedBlob = await new Promise((resolve) => {
+            canvas.toBlob((b) => resolve(b), targetMime, 0.9);
+          });
+          if (!resizedBlob) {
+            throw new Error("Failed to encode image");
+          }
+          return { blob: resizedBlob, width: dstW, height: dstH };
+        } finally {
+          URL.revokeObjectURL(tempUrl);
+        }
+      }
+
+      async function handleWallpaperFile(file) {
+        wallpaperError = "";
+        try {
+          const processed = await processWallpaperBlob(file);
+          const record = {
+            blob: processed.blob,
+            name: file.name || "wallpaper",
+            width: processed.width,
+            height: processed.height,
+            updatedAt: Date.now()
+          };
+          await idbPut(STORE_ASSETS, record, WALLPAPER_KEY);
+          applyWallpaperRecord(record);
+          if (activePanel === "settings") {
+            renderPanelContent("settings");
+          }
+        } catch (_) {
+          wallpaperError = "Could not read that image. Please choose a valid JPG, PNG, or WebP file.";
+          if (activePanel === "settings") {
+            renderPanelContent("settings");
+          }
+        }
+      }
+
+      async function removeWallpaper() {
+        wallpaperError = "";
+        try {
+          await idbDelete(STORE_ASSETS, WALLPAPER_KEY);
+        } catch (_) {}
+        applyWallpaperRecord(null);
+        if (activePanel === "settings") {
+          renderPanelContent("settings");
+        }
+      }
+
+      /* Phase 6: Ambient sounds & My songs engine */
+      function formatSeconds(sec) {
+        const s = Math.max(0, Math.floor(Number(sec) || 0));
+        const m = Math.floor(s / 60);
+        const r = s % 60;
+        return `${String(m).padStart(2, "0")}:${String(r).padStart(2, "0")}`;
+      }
+
+      function isAnyAmbientPlaying() {
+        return Object.keys(activeAmbient).length > 0;
+      }
+
+      function getEnabledAmbientTracks() {
+        return AMBIENT_TRACKS.filter(
+          (t) => state.audio.ambient[t.id] && state.audio.ambient[t.id].enabled && ambientAvailability[t.id] !== "unavailable"
+        );
+      }
+
+      function syncAudioPlayedFlag() {
+        const playing = isAnyAmbientPlaying() || isSongPlaying;
+        if (state.audio.wasPlaying !== playing) {
+          state.audio.wasPlaying = playing;
+          saveState();
+        }
+      }
+
+      function renderAudioBar() {
+        const activeNames = [];
+        AMBIENT_TRACKS.forEach((t) => {
+          if (activeAmbient[t.id] || (needsTapToResume && state.audio.ambient[t.id] && state.audio.ambient[t.id].enabled)) {
+            activeNames.push(t.label);
+          }
+        });
+
+        const activeSong = songsList.find((s) => s.id === state.audio.activeSongId);
+        if (activeSong && (isSongPlaying || (needsTapToResume && state.audio.songDesired) || (pausedForBreak && state.audio.songDesired))) {
+          activeNames.push(activeSong.name);
+        }
+
+        if (activeNames.length === 0 && !pausedForBreak) {
+          audioBarEl.hidden = true;
+          return;
+        }
+
+        if (needsTapToResume && activeNames.length > 0) {
+          audioBarTextEl.textContent = `Tap resume: ${activeNames.join(", ")}`;
+          audioBarBtnEl.textContent = "resume";
+          audioBarBtnEl.setAttribute("aria-label", "Resume sound");
+          audioBarEl.hidden = false;
+          return;
+        }
+
+        if (pausedForBreak) {
+          const pausedNames = getEnabledAmbientTracks().map((t) => t.label);
+          if (activeSong && state.audio.songDesired) {
+            pausedNames.push(activeSong.name);
+          }
+          if (pausedNames.length === 0) {
+            audioBarEl.hidden = true;
+            return;
+          }
+          audioBarTextEl.textContent = `Paused for break: ${pausedNames.join(", ")}`;
+          audioBarBtnEl.textContent = "resume";
+          audioBarBtnEl.setAttribute("aria-label", "Resume sound");
+          audioBarEl.hidden = false;
+          return;
+        }
+
+        if (activeNames.length > 0) {
+          audioBarTextEl.textContent = activeNames.join(", ");
+          audioBarBtnEl.textContent = "pause";
+          audioBarBtnEl.setAttribute("aria-label", "Pause sound");
+          audioBarEl.hidden = false;
+        } else {
+          audioBarEl.hidden = true;
+        }
+      }
+
+      async function probeSingleAmbient(track) {
+        if (track.generated) {
+          ambientAvailability[track.id] = "ready";
+          return;
+        }
+        if (!IS_FILE_PROTOCOL && typeof window.fetch === "function") {
+          try {
+            let res = await fetch(track.src, { method: "HEAD" });
+            if (res.status === 405) {
+              res = await fetch(track.src, { method: "GET", headers: { Range: "bytes=0-1" } });
+            }
+            ambientAvailability[track.id] = res.ok ? "file" : "synth";
+            return;
+          } catch (_) {
+            /* Fall back to metadata probe */
+          }
+        }
+        await new Promise((resolve) => {
+          const probe = new Audio();
+          let settled = false;
+          const finish = (status) => {
+            if (settled) return;
+            settled = true;
+            probe.removeAttribute("src");
+            probe.load();
+            ambientAvailability[track.id] = status;
+            resolve();
+          };
+          const timer = window.setTimeout(() => finish("synth"), 5000);
+          probe.preload = "metadata";
+          probe.addEventListener("loadedmetadata", () => {
+            window.clearTimeout(timer);
+            finish("file");
+          });
+          probe.addEventListener("error", () => {
+            window.clearTimeout(timer);
+            finish("synth");
+          });
+          probe.src = track.src;
+        });
+      }
+
+      async function probeAmbientFiles() {
+        if (ambientProbed) return;
+        ambientProbed = true;
+        await Promise.all(AMBIENT_TRACKS.map((t) => probeSingleAmbient(t)));
+        if (activePanel === "sounds") {
+          renderPanelContent("sounds");
+        }
+        renderAudioBar();
+      }
+
+      function createPinkNoiseBuffer(ctx, seconds) {
+        const sampleRate = ctx.sampleRate;
+        const length = Math.floor(sampleRate * seconds);
+        const fadeSamples = Math.floor(sampleRate * 0.25);
+        const raw = new Float32Array(length + fadeSamples);
+        let b0 = 0, b1 = 0, b2 = 0, b3 = 0, b4 = 0, b5 = 0, b6 = 0;
+        for (let i = 0; i < raw.length; i += 1) {
+          const w = Math.random() * 2 - 1;
+          b0 = 0.99886 * b0 + w * 0.0555179;
+          b1 = 0.99332 * b1 + w * 0.0750759;
+          b2 = 0.96900 * b2 + w * 0.1538520;
+          b3 = 0.86650 * b3 + w * 0.3104856;
+          b4 = 0.55000 * b4 + w * 0.5329522;
+          b5 = -0.7616 * b5 - w * 0.0168980;
+          raw[i] = (b0 + b1 + b2 + b3 + b4 + b5 + b6 + w * 0.5362) * 0.045;
+          b6 = w * 0.115926;
+        }
+        const buffer = ctx.createBuffer(1, length, sampleRate);
+        const out = buffer.getChannelData(0);
+        for (let i = 0; i < length; i += 1) {
+          out[i] = raw[i];
+        }
+        for (let i = 0; i < fadeSamples; i += 1) {
+          const alpha = i / fadeSamples;
+          out[i] = raw[i] * alpha + raw[length + i] * (1 - alpha);
+        }
+        return buffer;
+      }
+
+      function createSeamlessNoiseBuffer(ctx, kind) {
+        if (kind === "pink") {
+          return createPinkNoiseBuffer(ctx, 8);
+        }
+        const sampleRate = ctx.sampleRate;
+        const seconds = 6;
+        const length = Math.floor(sampleRate * seconds);
+        const fadeSamples = Math.floor(sampleRate * 0.25);
+        const raw = new Float32Array(length + fadeSamples);
+
+        if (kind === "white") {
+          for (let i = 0; i < raw.length; i += 1) {
+            raw[i] = (Math.random() * 2 - 1) * 0.16;
+          }
+        } else {
+          let lastOut = 0;
+          for (let i = 0; i < raw.length; i += 1) {
+            const white = Math.random() * 2 - 1;
+            lastOut = (lastOut + 0.02 * white) / 1.02;
+            raw[i] = Math.max(-1, Math.min(1, lastOut * 2.4)) * 0.36;
+          }
+        }
+
+        const buffer = ctx.createBuffer(1, length, sampleRate);
+        const out = buffer.getChannelData(0);
+        for (let i = 0; i < length; i += 1) {
+          out[i] = raw[i];
+        }
+        /* Crossfade tail into head for click-free seamless looping */
+        for (let i = 0; i < fadeSamples; i += 1) {
+          const alpha = i / fadeSamples;
+          out[i] = raw[i] * alpha + raw[length + i] * (1 - alpha);
+        }
+        return buffer;
+      }
+
+      /* Built-in procedural ambient soundscapes (no external links required) */
+      function startProceduralAmbientTrack(track) {
+        const ctx = ensureAudioContext();
+        if (!ctx) return null;
+        if (ctx.state === "suspended") {
+          ctx.resume().catch(() => {});
+        }
+
+        const masterGain = ctx.createGain();
+        const volPct = state.audio.ambient[track.id] ? state.audio.ambient[track.id].volume : 65;
+        const targetGain = Math.max(0.0001, Math.min(1, volPct / 100));
+        const now = ctx.currentTime;
+        masterGain.gain.setValueAtTime(0.0001, now);
+        masterGain.gain.linearRampToValueAtTime(targetGain, now + 0.25);
+        masterGain.connect(getAmbientMaster(ctx));
+
+        const cleanups = [];
+        const timers = [];
+
+        if (!decodedAmbientBuffers._pink || decodedAmbientBuffers._pink.sampleRate !== ctx.sampleRate) {
+          decodedAmbientBuffers._pink = createSeamlessNoiseBuffer(ctx, "pink");
+        }
+        if (!decodedAmbientBuffers._brown || decodedAmbientBuffers._brown.sampleRate !== ctx.sampleRate) {
+          decodedAmbientBuffers._brown = createSeamlessNoiseBuffer(ctx, "brown");
+        }
+
+        function spawnLoopedSource(buf, filterCfg, baseLevel) {
+          const src = ctx.createBufferSource();
+          src.buffer = buf;
+          src.loop = true;
+
+          const g = ctx.createGain();
+          g.gain.setValueAtTime(baseLevel, ctx.currentTime);
+
+          let lastNode = src;
+          if (filterCfg) {
+            const f = ctx.createBiquadFilter();
+            f.type = filterCfg.type;
+            f.frequency.setValueAtTime(filterCfg.freq, ctx.currentTime);
+            if (filterCfg.Q) f.Q.setValueAtTime(filterCfg.Q, ctx.currentTime);
+            lastNode.connect(f);
+            lastNode = f;
+          }
+          lastNode.connect(g);
+          g.connect(masterGain);
+          src.start(ctx.currentTime);
+          cleanups.push(() => {
+            try { src.stop(); } catch (_) {}
+            try { g.disconnect(); } catch (_) {}
+          });
+          return { src, gain: g, filter: lastNode };
+        }
+
+        if (track.id === "rain") {
+          spawnLoopedSource(decodedAmbientBuffers._pink, { type: "bandpass", freq: 1150, Q: 0.48 }, 0.72);
+          spawnLoopedSource(decodedAmbientBuffers._brown, { type: "lowpass", freq: 420 }, 0.42);
+          /* Gentle randomized raindrop plinks */
+          const dropTimer = window.setInterval(() => {
+            if (ctx.state !== "running") return;
+            if (Math.random() > 0.65) return;
+            const t = ctx.currentTime;
+            const osc = ctx.createOscillator();
+            osc.type = "sine";
+            const f = 900 + Math.random() * 1100;
+            osc.frequency.setValueAtTime(f, t);
+            osc.frequency.exponentialRampToValueAtTime(f * 0.55, t + 0.045);
+            const eg = ctx.createGain();
+            eg.gain.setValueAtTime(0.0001, t);
+            eg.gain.linearRampToValueAtTime(0.014 * Math.random() + 0.004, t + 0.005);
+            eg.gain.exponentialRampToValueAtTime(0.0001, t + 0.06);
+            osc.connect(eg);
+            eg.connect(masterGain);
+            osc.start(t);
+            osc.stop(t + 0.07);
+          }, 160);
+          timers.push(dropTimer);
+        } else if (track.id === "forest") {
+          const leafLayer = spawnLoopedSource(decodedAmbientBuffers._pink, { type: "bandpass", freq: 640, Q: 0.7 }, 0.36);
+          const lfo = ctx.createOscillator();
+          lfo.frequency.setValueAtTime(0.14, now);
+          const lfoGain = ctx.createGain();
+          lfoGain.gain.setValueAtTime(0.16, now);
+          lfo.connect(lfoGain);
+          lfoGain.connect(leafLayer.gain.gain);
+          lfo.start(now);
+          cleanups.push(() => { try { lfo.stop(); } catch (_) {} });
+
+          const birdTimer = window.setInterval(() => {
+            if (ctx.state !== "running" || Math.random() > 0.42) return;
+            const notes = [1760, 2093, 2349, 2637];
+            const base = notes[Math.floor(Math.random() * notes.length)];
+            const t = ctx.currentTime;
+            const osc = ctx.createOscillator();
+            osc.type = "sine";
+            osc.frequency.setValueAtTime(base, t);
+            osc.frequency.exponentialRampToValueAtTime(base * 1.18, t + 0.08);
+            osc.frequency.exponentialRampToValueAtTime(base * 0.94, t + 0.17);
+            const eg = ctx.createGain();
+            eg.gain.setValueAtTime(0.0001, t);
+            eg.gain.linearRampToValueAtTime(0.02, t + 0.03);
+            eg.gain.exponentialRampToValueAtTime(0.0001, t + 0.21);
+            osc.connect(eg);
+            eg.connect(masterGain);
+            osc.start(t);
+            osc.stop(t + 0.24);
+          }, 1900);
+          timers.push(birdTimer);
+        } else if (track.id === "waves") {
+          const surf = spawnLoopedSource(decodedAmbientBuffers._pink, { type: "lowpass", freq: 680 }, 0.44);
+          const swell = ctx.createOscillator();
+          swell.frequency.setValueAtTime(0.11, now);
+          const swellGain = ctx.createGain();
+          swellGain.gain.setValueAtTime(0.32, now);
+          swell.connect(swellGain);
+          swellGain.connect(surf.gain.gain);
+          swell.start(now);
+          cleanups.push(() => { try { swell.stop(); } catch (_) {} });
+        } else if (track.id === "fire") {
+          spawnLoopedSource(decodedAmbientBuffers._brown, { type: "lowpass", freq: 240 }, 0.62);
+          const crackleTimer = window.setInterval(() => {
+            if (ctx.state !== "running" || Math.random() > 0.55) return;
+            const t = ctx.currentTime;
+            const src = ctx.createBufferSource();
+            src.buffer = getNoiseBuffer(ctx);
+            const bp = ctx.createBiquadFilter();
+            bp.type = "bandpass";
+            bp.frequency.setValueAtTime(1600 + Math.random() * 2200, t);
+            bp.Q.setValueAtTime(2.5, t);
+            const eg = ctx.createGain();
+            eg.gain.setValueAtTime(0.0001, t);
+            eg.gain.linearRampToValueAtTime(0.045 + Math.random() * 0.045, t + 0.002);
+            eg.gain.exponentialRampToValueAtTime(0.0001, t + 0.025);
+            src.connect(bp);
+            bp.connect(eg);
+            eg.connect(masterGain);
+            src.start(t);
+            src.stop(t + 0.03);
+          }, 180);
+          timers.push(crackleTimer);
+        } else if (track.id === "cafe") {
+          spawnLoopedSource(decodedAmbientBuffers._pink, { type: "bandpass", freq: 480, Q: 0.55 }, 0.48);
+          spawnLoopedSource(decodedAmbientBuffers._brown, { type: "lowpass", freq: 280 }, 0.36);
+          const clinkTimer = window.setInterval(() => {
+            if (ctx.state !== "running" || Math.random() > 0.25) return;
+            const t = ctx.currentTime;
+            const osc = ctx.createOscillator();
+            osc.type = "sine";
+            osc.frequency.setValueAtTime(2400 + Math.random() * 700, t);
+            const eg = ctx.createGain();
+            eg.gain.setValueAtTime(0.0001, t);
+            eg.gain.linearRampToValueAtTime(0.015, t + 0.003);
+            eg.gain.exponentialRampToValueAtTime(0.0001, t + 0.16);
+            osc.connect(eg);
+            eg.connect(masterGain);
+            osc.start(t);
+            osc.stop(t + 0.18);
+          }, 2200);
+          timers.push(clinkTimer);
+        } else if (track.id === "night") {
+          spawnLoopedSource(decodedAmbientBuffers._brown, { type: "lowpass", freq: 210 }, 0.22);
+          const chirpTimer = window.setInterval(() => {
+            if (ctx.state !== "running") return;
+            const baseT = ctx.currentTime;
+            const pulses = 3 + Math.floor(Math.random() * 2);
+            const pitch = 3950 + Math.random() * 220;
+            for (let p = 0; p < pulses; p += 1) {
+              const t = baseT + p * 0.055;
+              const osc = ctx.createOscillator();
+              osc.type = "sine";
+              osc.frequency.setValueAtTime(pitch, t);
+              const eg = ctx.createGain();
+              eg.gain.setValueAtTime(0.0001, t);
+              eg.gain.linearRampToValueAtTime(0.022, t + 0.008);
+              eg.gain.exponentialRampToValueAtTime(0.0001, t + 0.036);
+              osc.connect(eg);
+              eg.connect(masterGain);
+              osc.start(t);
+              osc.stop(t + 0.04);
+            }
+          }, 1250);
+          timers.push(chirpTimer);
+        }
+
+        return {
+          kind: "synth",
+          setVolume(pct) {
+            const v = Math.max(0.0001, Math.min(1, pct / 100));
+            const t = ctx.currentTime;
+            masterGain.gain.cancelScheduledValues(t);
+            masterGain.gain.setValueAtTime(masterGain.gain.value, t);
+            masterGain.gain.linearRampToValueAtTime(v, t + 0.05);
+          },
+          stop() {
+            timers.forEach((id) => window.clearInterval(id));
+            const t = ctx.currentTime;
+            try {
+              masterGain.gain.cancelScheduledValues(t);
+              masterGain.gain.setValueAtTime(masterGain.gain.value, t);
+              masterGain.gain.linearRampToValueAtTime(0.0001, t + 0.14);
+            } catch (_) {}
+            window.setTimeout(() => {
+              cleanups.forEach((fn) => fn());
+              try { masterGain.disconnect(); } catch (_) {}
+            }, 160);
+          }
+        };
+      }
+
+      function startGeneratedNoiseTrack(track) {
+        const ctx = ensureAudioContext();
+        if (!ctx) return null;
+        if (ctx.state === "suspended") {
+          ctx.resume().catch(() => {});
+        }
+        if (!decodedAmbientBuffers[track.id] || decodedAmbientBuffers[track.id].sampleRate !== ctx.sampleRate) {
+          decodedAmbientBuffers[track.id] = createSeamlessNoiseBuffer(ctx, track.id);
+        }
+
+        const src = ctx.createBufferSource();
+        src.buffer = decodedAmbientBuffers[track.id];
+        src.loop = true;
+
+        const gain = ctx.createGain();
+        const volPct = state.audio.ambient[track.id] ? state.audio.ambient[track.id].volume : 65;
+        const targetGain = Math.max(0, Math.min(1, volPct / 100));
+        const now = ctx.currentTime;
+        gain.gain.setValueAtTime(0.0001, now);
+        gain.gain.linearRampToValueAtTime(Math.max(0.0001, targetGain), now + 0.18);
+
+        src.connect(gain);
+        gain.connect(getAmbientMaster(ctx));
+        src.start(now);
+
+        return {
+          kind: "noise",
+          setVolume(pct) {
+            const v = Math.max(0, Math.min(1, pct / 100));
+            const t = ctx.currentTime;
+            gain.gain.cancelScheduledValues(t);
+            gain.gain.setValueAtTime(gain.gain.value, t);
+            gain.gain.linearRampToValueAtTime(Math.max(0.0001, v), t + 0.05);
+          },
+          stop() {
+            const t = ctx.currentTime;
+            try {
+              gain.gain.cancelScheduledValues(t);
+              gain.gain.setValueAtTime(gain.gain.value, t);
+              gain.gain.linearRampToValueAtTime(0.0001, t + 0.12);
+              src.stop(t + 0.14);
+            } catch (_) {
+              try {
+                src.stop();
+              } catch (_) {}
+            }
+          }
+        };
+      }
+
+      function startWebAudioCrossfadeLoop(track, buffer) {
+        const ctx = ensureAudioContext();
+        if (!ctx) return null;
+        const masterGain = ctx.createGain();
+        const volPct = state.audio.ambient[track.id] ? state.audio.ambient[track.id].volume : 65;
+        masterGain.gain.setValueAtTime(Math.max(0.0001, volPct / 100), ctx.currentTime);
+        masterGain.connect(getAmbientMaster(ctx));
+
+        const duration = buffer.duration || 1;
+        const fadeSec = Math.min(1.5, Math.max(0.15, duration * 0.22));
+        let stopped = false;
+        let nextTimer = null;
+        const liveNodes = new Set();
+
+        function launchCycle(isFirst) {
+          if (stopped) return;
+          const now = ctx.currentTime;
+          const src = ctx.createBufferSource();
+          src.buffer = buffer;
+
+          const env = ctx.createGain();
+          if (isFirst) {
+            env.gain.setValueAtTime(0.0001, now);
+            env.gain.linearRampToValueAtTime(1, now + 0.22);
+          } else {
+            env.gain.setValueAtTime(0.0001, now);
+            env.gain.linearRampToValueAtTime(1, now + fadeSec);
+          }
+
+          const fadeOutAt = Math.max(now + 0.05, now + duration - fadeSec);
+          env.gain.setValueAtTime(1, fadeOutAt);
+          env.gain.linearRampToValueAtTime(0.0001, now + duration);
+
+          src.connect(env);
+          env.connect(masterGain);
+          src.start(now);
+          src.stop(now + duration + 0.05);
+
+          liveNodes.add(src);
+          src.onended = () => liveNodes.delete(src);
+
+          const delayMs = Math.max(120, (duration - fadeSec) * 1000);
+          nextTimer = window.setTimeout(() => launchCycle(false), delayMs);
+        }
+
+        launchCycle(true);
+
+        return {
+          kind: "webaudio",
+          setVolume(pct) {
+            const v = Math.max(0, Math.min(1, pct / 100));
+            const t = ctx.currentTime;
+            masterGain.gain.cancelScheduledValues(t);
+            masterGain.gain.setValueAtTime(masterGain.gain.value, t);
+            masterGain.gain.linearRampToValueAtTime(Math.max(0.0001, v), t + 0.05);
+          },
+          stop() {
+            stopped = true;
+            if (nextTimer !== null) {
+              window.clearTimeout(nextTimer);
+              nextTimer = null;
+            }
+            liveNodes.forEach((node) => {
+              try {
+                node.stop();
+              } catch (_) {}
+            });
+            liveNodes.clear();
+            try {
+              masterGain.disconnect();
+            } catch (_) {}
+          }
+        };
+      }
+
+      function startElementCrossfadeLoop(track) {
+        let stopped = false;
+        let currentPct = state.audio.ambient[track.id] ? state.audio.ambient[track.id].volume : 65;
+        let activeIdx = 0;
+        let crossfading = false;
+        let fadeStartTime = 0;
+        let fadeDurationSec = 1.5;
+
+        const players = [new Audio(track.src), new Audio(track.src)];
+        players.forEach((p) => {
+          p.preload = "auto";
+          p.playsInline = true;
+          p.volume = 0;
+        });
+
+        /* Route through Web Audio GainNode on http(s) so volume works on iPhone + bell ducking works */
+        let trackMasterGain = null;
+        let playerGains = null;
+        let playerSources = null;
+        if (!IS_FILE_PROTOCOL) {
+          const ctx = ensureAudioContext();
+          if (ctx) {
+            try {
+              trackMasterGain = ctx.createGain();
+              trackMasterGain.gain.setValueAtTime(Math.max(0.0001, currentPct / 100), ctx.currentTime);
+              trackMasterGain.connect(getAmbientMaster(ctx));
+
+              playerGains = [ctx.createGain(), ctx.createGain()];
+              playerGains[0].gain.setValueAtTime(1, ctx.currentTime);
+              playerGains[1].gain.setValueAtTime(0, ctx.currentTime);
+
+              playerSources = players.map((p, idx) => {
+                p.volume = 1;
+                const src = ctx.createMediaElementSource(p);
+                src.connect(playerGains[idx]);
+                playerGains[idx].connect(trackMasterGain);
+                return src;
+              });
+            } catch (_) {
+              trackMasterGain = null;
+              playerGains = null;
+              playerSources = null;
+            }
+          }
+        }
+
+        function fallbackToSynth() {
+          if (stopped) return;
+          handle.stop();
+          delete activeAmbient[track.id];
+          ambientAvailability[track.id] = "synth";
+          if (state.audio.ambient[track.id] && state.audio.ambient[track.id].enabled && !audioMasterPaused) {
+            const synthHandle = startProceduralAmbientTrack(track);
+            if (synthHandle) {
+              activeAmbient[track.id] = synthHandle;
+            }
+          }
+          syncAudioPlayedFlag();
+          renderAudioBar();
+          if (activePanel === "sounds") {
+            renderPanelContent("sounds");
+          }
+        }
+
+        players.forEach((p, idx) => {
+          p.addEventListener("error", fallbackToSynth);
+          /* Safety net: if a browser tab throttled interval before crossfade completed, loop indefinitely */
+          p.addEventListener("ended", () => {
+            if (stopped) return;
+            if (idx === activeIdx && !crossfading) {
+              const nxtIdx = 1 - activeIdx;
+              const nxt = players[nxtIdx];
+              nxt.currentTime = 0;
+              nxt.play().catch(() => {});
+              activeIdx = nxtIdx;
+              syncVolumes();
+            }
+          });
+        });
+
+        const syncVolumes = () => {
+          if (stopped) return;
+          const target = Math.max(0, Math.min(1, currentPct / 100));
+          const cur = players[activeIdx];
+          const nxt = players[1 - activeIdx];
+
+          let curRatio = 1;
+          let nxtRatio = 0;
+          if (crossfading) {
+            const elapsed = (performance.now() - fadeStartTime) / 1000;
+            const progress = Math.max(0, Math.min(1, elapsed / fadeDurationSec));
+            /* Equal-power curve keeps volume level steady through the overlap */
+            curRatio = Math.cos(progress * Math.PI * 0.5);
+            nxtRatio = Math.sin(progress * Math.PI * 0.5);
+            if (progress >= 1) {
+              cur.pause();
+              cur.currentTime = 0;
+              activeIdx = 1 - activeIdx;
+              crossfading = false;
+              curRatio = 1;
+              nxtRatio = 0;
+            }
+          }
+
+          if (playerGains && trackMasterGain && audioCtx) {
+            const t = audioCtx.currentTime;
+            trackMasterGain.gain.setValueAtTime(Math.max(0.0001, target), t);
+            playerGains[activeIdx].gain.setValueAtTime(Math.max(0.0001, curRatio), t);
+            playerGains[1 - activeIdx].gain.setValueAtTime(Math.max(0.0001, nxtRatio), t);
+          } else {
+            cur.volume = Math.max(0, Math.min(1, target * curRatio * duckMultiplier));
+            nxt.volume = Math.max(0, Math.min(1, target * nxtRatio * duckMultiplier));
+          }
+        };
+
+        const tickId = window.setInterval(() => {
+          if (stopped) return;
+          const cur = players[activeIdx];
+          const nxt = players[1 - activeIdx];
+          if (!crossfading && Number.isFinite(cur.duration) && cur.duration > 0.6) {
+            fadeDurationSec = Math.min(1.8, Math.max(0.25, cur.duration * 0.16));
+            if (cur.currentTime >= cur.duration - fadeDurationSec) {
+              crossfading = true;
+              fadeStartTime = performance.now();
+              nxt.currentTime = 0;
+              nxt.play().catch(() => {});
+            }
+          }
+          syncVolumes();
+        }, 60);
+
+        syncVolumes();
+        players[0].play().catch(() => {
+          /* Ignore initial play rejection; user tap handles resume */
+        });
+
+        const handle = {
+          kind: "element",
+          setVolume(pct) {
+            currentPct = pct;
+            syncVolumes();
+          },
+          syncDuck: syncVolumes,
+          stop() {
+            stopped = true;
+            window.clearInterval(tickId);
+            players.forEach((p) => {
+              try {
+                p.pause();
+                p.removeAttribute("src");
+                p.load();
+              } catch (_) {}
+            });
+            if (playerSources) {
+              playerSources.forEach((s) => { try { s.disconnect(); } catch (_) {} });
+            }
+            if (playerGains) {
+              playerGains.forEach((g) => { try { g.disconnect(); } catch (_) {} });
+            }
+            if (trackMasterGain) {
+              try { trackMasterGain.disconnect(); } catch (_) {}
+            }
+          }
+        };
+        return handle;
+      }
+
+      async function startAmbientTrack(track) {
+        if (activeAmbient[track.id]) return;
+        ambientError = "";
+
+        if (track.generated) {
+          const handle = startGeneratedNoiseTrack(track);
+          if (handle) {
+            activeAmbient[track.id] = handle;
+          }
+          syncAudioPlayedFlag();
+          renderAudioBar();
+          return;
+        }
+
+        /* Stream user/folder MP3s indefinitely with gapless equal-power crossfades */
+        if (ambientAvailability[track.id] === "file" || ambientAvailability[track.id] === "unknown") {
+          const elHandle = startElementCrossfadeLoop(track);
+          activeAmbient[track.id] = elHandle;
+          syncAudioPlayedFlag();
+          renderAudioBar();
+          return;
+        }
+
+        const synthHandle = startProceduralAmbientTrack(track);
+        if (synthHandle) {
+          activeAmbient[track.id] = synthHandle;
+        }
+        syncAudioPlayedFlag();
+        renderAudioBar();
+      }
+
+      function stopAmbientTrack(id, disableInState) {
+        const handle = activeAmbient[id];
+        if (handle) {
+          handle.stop();
+          delete activeAmbient[id];
+        }
+        if (disableInState && state.audio.ambient[id]) {
+          state.audio.ambient[id].enabled = false;
+          saveState();
+        }
+        syncAudioPlayedFlag();
+        renderAudioBar();
+      }
+
+      function toggleAmbientTrack(id) {
+        const track = AMBIENT_TRACKS.find((t) => t.id === id);
+        if (!track) return;
+        if (ambientAvailability[id] === "unavailable") return;
+
+        ensureAudioContext();
+        audioMasterPaused = false;
+        pausedForBreak = false;
+        needsTapToResume = false;
+
+        const cfg = state.audio.ambient[id] || { enabled: false, volume: 65 };
+        const nextEnabled = !cfg.enabled;
+        state.audio.ambient[id] = { enabled: nextEnabled, volume: cfg.volume };
+        saveState();
+
+        if (nextEnabled) {
+          startAmbientTrack(track);
+        } else {
+          stopAmbientTrack(id, false);
+        }
+        if (activePanel === "sounds") {
+          renderPanelContent("sounds");
+        }
+      }
+
+      /* My Songs (IndexedDB + dual iOS GainNode / file:// volume engine) */
+      function ensureSongAudio() {
+        if (songAudioEl) return songAudioEl;
+        songAudioEl = new Audio();
+        songAudioEl.preload = "metadata";
+        songAudioEl.playsInline = true;
+
+        songAudioEl.addEventListener("loadedmetadata", () => {
+          updatePlayerTimeDisplay();
+        });
+
+        songAudioEl.addEventListener("timeupdate", () => {
+          updatePlayerTimeDisplay();
+        });
+
+        songAudioEl.addEventListener("play", () => {
+          isSongPlaying = true;
+          state.audio.songDesired = true;
+          syncAudioPlayedFlag();
+          renderAudioBar();
+          updatePlayerPlayButton();
+        });
+
+        songAudioEl.addEventListener("pause", () => {
+          isSongPlaying = false;
+          syncAudioPlayedFlag();
+          renderAudioBar();
+          updatePlayerPlayButton();
+        });
+
+        songAudioEl.addEventListener("ended", () => {
+          handleSongEnded();
+        });
+
+        songAudioEl.addEventListener("error", () => {
+          isSongPlaying = false;
+          state.audio.songDesired = false;
+          songError = "Could not play this audio file. It may be corrupted or an unsupported format.";
+          saveState();
+          renderAudioBar();
+          if (activePanel === "sounds") {
+            renderPanelContent("sounds");
+          }
+        });
+
+        return songAudioEl;
+      }
+
+      function attachSongWebAudioRouting() {
+        const el = ensureSongAudio();
+        if (IS_FILE_PROTOCOL) {
+          el.volume = Math.max(0, Math.min(1, (state.audio.songVolume / 100) * duckMultiplier));
+          return;
+        }
+        const ctx = ensureAudioContext();
+        if (!ctx) {
+          el.volume = Math.max(0, Math.min(1, (state.audio.songVolume / 100) * duckMultiplier));
+          return;
+        }
+        if (!songMediaSource) {
+          try {
+            songMediaSource = ctx.createMediaElementSource(el);
+            songGainNode = ctx.createGain();
+            songGainNode.gain.setValueAtTime(Math.max(0, Math.min(1, state.audio.songVolume / 100)), ctx.currentTime);
+            songMediaSource.connect(songGainNode);
+            songGainNode.connect(getDuckMaster(ctx));
+            el.volume = 1;
+          } catch (_) {
+            songMediaSource = null;
+            songGainNode = null;
+            el.volume = Math.max(0, Math.min(1, (state.audio.songVolume / 100) * duckMultiplier));
+          }
+        } else if (songGainNode) {
+          songGainNode.gain.setValueAtTime(Math.max(0, Math.min(1, state.audio.songVolume / 100)), ctx.currentTime);
+          el.volume = 1;
+        }
+      }
+
+      function applySongVolume(pct) {
+        const clamped = Math.max(0, Math.min(100, Number(pct)));
+        state.audio.songVolume = clamped;
+        const vol = clamped / 100;
+        if (!IS_FILE_PROTOCOL && songGainNode && audioCtx) {
+          const now = audioCtx.currentTime;
+          songGainNode.gain.cancelScheduledValues(now);
+          songGainNode.gain.setValueAtTime(songGainNode.gain.value, now);
+          songGainNode.gain.linearRampToValueAtTime(vol, now + 0.04);
+        } else if (songAudioEl) {
+          songAudioEl.volume = Math.max(0, Math.min(1, vol * duckMultiplier));
+        }
+      }
+
+      function updatePlayerTimeDisplay() {
+        if (activePanel !== "sounds") return;
+        const timeEl = document.getElementById("player-time");
+        const seekEl = document.getElementById("player-seek");
+        if (!songAudioEl || !timeEl || !seekEl) return;
+        const dur = Number.isFinite(songAudioEl.duration) ? songAudioEl.duration : 0;
+        const cur = Number.isFinite(songAudioEl.currentTime) ? songAudioEl.currentTime : 0;
+        timeEl.textContent = `${formatSeconds(cur)} / ${formatSeconds(dur)}`;
+        if (!isSeekingSong) {
+          seekEl.max = dur > 0 ? String(dur) : "100";
+          seekEl.value = dur > 0 ? String(cur) : "0";
+          seekEl.disabled = dur <= 0;
+        }
+      }
+
+      function updatePlayerPlayButton() {
+        if (activePanel !== "sounds") return;
+        const playBtn = document.getElementById("player-play-btn");
+        if (!playBtn) return;
+        playBtn.textContent = isSongPlaying ? "Pause" : "Play";
+      }
+
+      function loadSongIntoElement(song) {
+        const el = ensureSongAudio();
+        if (currentSongObjectUrl) {
+          URL.revokeObjectURL(currentSongObjectUrl);
+          currentSongObjectUrl = null;
+        }
+        currentSongObjectUrl = URL.createObjectURL(song.blob);
+        el.src = currentSongObjectUrl;
+        el.load();
+      }
+
+      async function playSongById(songId, recordHistory) {
+        const song = songsList.find((s) => s.id === songId);
+        if (!song) return;
+
+        songError = "";
+        audioMasterPaused = false;
+        pausedForBreak = false;
+        needsTapToResume = false;
+        ensureAudioContext();
+        attachSongWebAudioRouting();
+
+        const el = ensureSongAudio();
+        if (state.audio.activeSongId !== song.id || !el.src) {
+          if (recordHistory && state.audio.activeSongId && state.audio.activeSongId !== song.id) {
+            songPlayHistory.push(state.audio.activeSongId);
+            if (songPlayHistory.length > 40) songPlayHistory.shift();
+          }
+          state.audio.activeSongId = song.id;
+          loadSongIntoElement(song);
+          resetRepeatCounterForTrack();
+        }
+
+        state.audio.songDesired = true;
+        saveState();
+        try {
+          await el.play();
+        } catch (_) {
+          /* Wait for user gesture if rejected */
+        }
+        if (activePanel === "sounds") {
+          renderPanelContent("sounds");
+        }
+      }
+
+      function pauseSongPlayback(keepDesired) {
+        if (!songAudioEl) return;
+        songAudioEl.pause();
+        isSongPlaying = false;
+        if (!keepDesired) {
+          state.audio.songDesired = false;
+        }
+        saveState();
+        syncAudioPlayedFlag();
+        renderAudioBar();
+        updatePlayerPlayButton();
+      }
+
+      function toggleSongPlayPause() {
+        if (songsList.length === 0) return;
+        ensureAudioContext();
+        if (isSongPlaying) {
+          pauseSongPlayback(false);
+          return;
+        }
+        const targetId = state.audio.activeSongId && songsList.some((s) => s.id === state.audio.activeSongId)
+          ? state.audio.activeSongId
+          : songsList[0].id;
+        playSongById(targetId, false);
+      }
+
+      function resetRepeatCounterForTrack() {
+        if (state.audio.repeat === "once") {
+          repeatRemaining = 1;
+        } else if (state.audio.repeat === "twice") {
+          repeatRemaining = 2;
+        } else {
+          repeatRemaining = 0;
+        }
+      }
+
+      function pickNextSongIndex(fromEnded) {
+        if (songsList.length === 0) return -1;
+        const curIdx = Math.max(0, songsList.findIndex((s) => s.id === state.audio.activeSongId));
+
+        if (fromEnded && state.audio.repeat === "one") {
+          return curIdx;
+        }
+        if (fromEnded && (state.audio.repeat === "once" || state.audio.repeat === "twice") && repeatRemaining > 0) {
+          return curIdx;
+        }
+        if (state.audio.shuffle && songsList.length > 1) {
+          let nextIdx = curIdx;
+          while (nextIdx === curIdx) {
+            nextIdx = Math.floor(Math.random() * songsList.length);
+          }
+          return nextIdx;
+        }
+        const next = curIdx + 1;
+        if (next < songsList.length) return next;
+        if (state.audio.repeat === "all" || !fromEnded) return 0;
+        return -1;
+      }
+
+      function playNextSong(fromEnded) {
+        if (fromEnded && state.audio.repeat === "one" && songAudioEl) {
+          songAudioEl.currentTime = 0;
+          songAudioEl.play().catch(() => {});
+          return;
+        }
+
+        if (fromEnded && (state.audio.repeat === "once" || state.audio.repeat === "twice") && repeatRemaining > 0 && songAudioEl) {
+          repeatRemaining -= 1;
+          songAudioEl.currentTime = 0;
+          songAudioEl.play().catch(() => {});
+          if (activePanel === "sounds") {
+            renderPanelContent("sounds");
+          }
+          return;
+        }
+
+        const nextIdx = pickNextSongIndex(fromEnded);
+        if (nextIdx === -1) {
+          isSongPlaying = false;
+          state.audio.songDesired = false;
+          saveState();
+          syncAudioPlayedFlag();
+          renderAudioBar();
+          if (activePanel === "sounds") {
+            renderPanelContent("sounds");
+          }
+          return;
+        }
+        playSongById(songsList[nextIdx].id, true);
+      }
+
+      function playPrevSong() {
+        if (songsList.length === 0) return;
+        if (songAudioEl && songAudioEl.currentTime > 3) {
+          songAudioEl.currentTime = 0;
+          return;
+        }
+        if (songPlayHistory.length > 0) {
+          const prevId = songPlayHistory.pop();
+          if (songsList.some((s) => s.id === prevId)) {
+            playSongById(prevId, false);
+            return;
+          }
+        }
+        const curIdx = Math.max(0, songsList.findIndex((s) => s.id === state.audio.activeSongId));
+        const prevIdx = (curIdx - 1 + songsList.length) % songsList.length;
+        playSongById(songsList[prevIdx].id, false);
+      }
+
+      function handleSongEnded() {
+        playNextSong(true);
+      }
+
+      function isAcceptedAudioFile(file) {
+        if (!file) return false;
+        const types = ["audio/mpeg", "audio/mp3", "audio/mp4", "audio/m4a", "audio/x-m4a", "audio/wav", "audio/x-wav", "audio/wave"];
+        if (types.includes(file.type)) return true;
+        return /\.(mp3|m4a|wav)$/i.test(file.name || "");
+      }
+
+      async function requestPersistentAudioStorage() {
+        if (persistedStorageAsked) return;
+        persistedStorageAsked = true;
+        try {
+          if (navigator.storage && typeof navigator.storage.persist === "function") {
+            await navigator.storage.persist();
+          }
+        } catch (_) {}
+      }
+
+      async function handleSongFiles(fileList) {
+        songError = "";
+        const files = Array.from(fileList || []);
+        if (files.length === 0) return;
+
+        await requestPersistentAudioStorage();
+
+        let addedAny = false;
+        for (const file of files) {
+          if (!isAcceptedAudioFile(file)) {
+            songError = `"${file.name}" is not an MP3, M4A, or WAV file.`;
+            continue;
+          }
+          const rec = {
+            id: makeId(),
+            name: file.name.replace(/\.[^.]+$/, "") || file.name,
+            filename: file.name,
+            type: file.type || "audio/mpeg",
+            size: file.size || 0,
+            blob: file,
+            addedAt: Date.now()
+          };
+          try {
+            await idbPut(STORE_SONGS, rec);
+            songsList.push(rec);
+            if (!state.audio.activeSongId) {
+              state.audio.activeSongId = rec.id;
+            }
+            addedAny = true;
+          } catch (err) {
+            if (err && (err.name === "QuotaExceededError" || /quota/i.test(String(err.message || "")))) {
+              songError = "Browser storage is full. Remove a saved song or free space to add more.";
+            } else {
+              songError = `Could not save "${file.name}" to browser storage.`;
+            }
+            break;
+          }
+        }
+
+        if (addedAny) {
+          saveState();
+        }
+        if (activePanel === "sounds") {
+          renderPanelContent("sounds");
+        }
+      }
+
+      async function removeSong(songId) {
+        songError = "";
+        const wasActive = state.audio.activeSongId === songId;
+        if (wasActive && songAudioEl) {
+          songAudioEl.pause();
+          songAudioEl.removeAttribute("src");
+          songAudioEl.load();
+          if (currentSongObjectUrl) {
+            URL.revokeObjectURL(currentSongObjectUrl);
+            currentSongObjectUrl = null;
+          }
+          isSongPlaying = false;
+          state.audio.songDesired = false;
+        }
+        songsList = songsList.filter((s) => s.id !== songId);
+        if (wasActive) {
+          state.audio.activeSongId = songsList[0] ? songsList[0].id : null;
+        }
+        try {
+          await idbDelete(STORE_SONGS, songId);
+        } catch (_) {}
+        saveState();
+        syncAudioPlayedFlag();
+        renderAudioBar();
+        if (activePanel === "sounds") {
+          renderPanelContent("sounds");
+        }
+      }
+
+      async function loadSavedSongs() {
+        try {
+          const all = await idbGetAll(STORE_SONGS);
+          all.sort((a, b) => (a.addedAt || 0) - (b.addedAt || 0));
+          songsList = all;
+          songsLoaded = true;
+          if (state.audio.activeSongId && !songsList.some((s) => s.id === state.audio.activeSongId)) {
+            state.audio.activeSongId = songsList[0] ? songsList[0].id : null;
+          }
+          if (!state.audio.activeSongId && songsList[0]) {
+            state.audio.activeSongId = songsList[0].id;
+          }
+          renderAudioBar();
+          if (activePanel === "sounds") {
+            renderPanelContent("sounds");
+          }
+        } catch (_) {
+          songsLoaded = true;
+        }
+      }
+
+      function pauseAllPlayback(markForBreak) {
+        Object.keys(activeAmbient).forEach((id) => {
+          activeAmbient[id].stop();
+          delete activeAmbient[id];
+        });
+        if (songAudioEl && !songAudioEl.paused) {
+          pauseSongPlayback(true);
+        }
+        audioMasterPaused = true;
+        pausedForBreak = Boolean(markForBreak);
+        needsTapToResume = false;
+        syncAudioPlayedFlag();
+        renderAudioBar();
+      }
+
+      function resumeConfiguredAudio() {
+        ensureAudioContext();
+        audioMasterPaused = false;
+        pausedForBreak = false;
+        needsTapToResume = false;
+
+        getEnabledAmbientTracks().forEach((t) => {
+          startAmbientTrack(t);
+        });
+
+        if (state.audio.songDesired && songsList.length > 0) {
+          const targetId = state.audio.activeSongId && songsList.some((s) => s.id === state.audio.activeSongId)
+            ? state.audio.activeSongId
+            : songsList[0].id;
+          playSongById(targetId, false);
+        } else {
+          renderAudioBar();
+        }
+      }
+
+      function handleAudioBarAction() {
+        if (needsTapToResume || pausedForBreak) {
+          resumeConfiguredAudio();
+          return;
+        }
+        if (isAnyAmbientPlaying() || isSongPlaying) {
+          pauseAllPlayback(false);
+        }
+      }
+
+      function handleTimerAudioOnStart() {
+        if (state.mode === "focus") {
+          const hasEnabledAmbient = getEnabledAmbientTracks().length > 0;
+          const hasSong = songsList.length > 0 && state.audio.activeSongId;
+          if (state.audio.startWithFocus) {
+            if (!isAnyAmbientPlaying() && hasEnabledAmbient) {
+              getEnabledAmbientTracks().forEach((t) => startAmbientTrack(t));
+            }
+            if (!isSongPlaying && (state.audio.songDesired || (!hasEnabledAmbient && hasSong))) {
+              const targetId = state.audio.activeSongId || songsList[0].id;
+              playSongById(targetId, false);
+            }
+            audioMasterPaused = false;
+            pausedForBreak = false;
+            needsTapToResume = false;
+            renderAudioBar();
+          } else if (pausedForBreak || needsTapToResume) {
+            resumeConfiguredAudio();
+          }
+        } else if (state.audio.pauseOnBreaks) {
+          if (isAnyAmbientPlaying() || isSongPlaying) {
+            pauseAllPlayback(true);
+          }
+        }
+      }
+
+      function handleTimerAudioOnModeChange(nextMode) {
+        if (nextMode !== "focus" && state.audio.pauseOnBreaks) {
+          if (isAnyAmbientPlaying() || isSongPlaying) {
+            pauseAllPlayback(true);
+          }
+        }
+      }
+
+      async function syncWakeLock() {
+        const shouldHold =
+          Boolean(state.settings.keepAwake) &&
+          state.status === "running" &&
+          !document.hidden &&
+          "wakeLock" in navigator;
+
+        if (!shouldHold) {
+          if (wakeLockSentinel) {
+            try {
+              await wakeLockSentinel.release();
+            } catch (_) {}
+            wakeLockSentinel = null;
+          }
+          return;
+        }
+
+        if (!wakeLockSentinel) {
+          try {
+            wakeLockSentinel = await navigator.wakeLock.request("screen");
+            wakeLockSentinel.addEventListener("release", () => {
+              wakeLockSentinel = null;
+            });
+          } catch (_) {
+            wakeLockSentinel = null;
+          }
+        }
+      }
+
+      function announce(message) {
+        srStatusEl.textContent = "";
+        requestAnimationFrame(() => {
+          srStatusEl.textContent = message;
+        });
+      }
+
+      function showNotice(text) {
+        noticeTextEl.textContent = text;
+        noticeEl.hidden = false;
+      }
+
+      function hideNotice() {
+        noticeEl.hidden = true;
+        noticeTextEl.textContent = "";
+      }
+
+      function buildDialTicks() {
+        const frag = document.createDocumentFragment();
+        for (let m = 0; m <= 60; m += 1) {
+          const tick = document.createElement("div");
+          const isMajor = m % 5 === 0;
+          tick.className = "dial-tick" + (isMajor ? " is-major" : "") + (m === 0 ? " is-zero" : "");
+
+          if (isMajor) {
+            const label = document.createElement("span");
+            label.className = "dial-tick-label";
+            label.textContent = String(m);
+            tick.appendChild(label);
+          }
+
+          const line = document.createElement("div");
+          line.className = "dial-tick-line";
+          tick.appendChild(line);
+          frag.appendChild(tick);
+        }
+        dialTrack.appendChild(frag);
+      }
+
+      function getRemainingMs() {
+        if (state.status === "running" && typeof state.endsAt === "number") {
+          return Math.max(0, state.endsAt - Date.now());
+        }
+        return Math.max(0, state.remainingMs);
+      }
+
+      function positionDial(minutesFloat, instant) {
+        const clamped = Math.max(0, Math.min(60, minutesFloat));
+        const displayValue = reducedMotionQuery.matches ? Math.round(clamped) : clamped;
+        if (instant) {
+          dialTrack.classList.add("is-live");
+        } else {
+          dialTrack.classList.remove("is-live");
+        }
+        const offsetPx = -((displayValue + 0.5) * TICK_STEP_PX);
+        dialTrack.style.transform = `translate3d(${offsetPx}px, 0, 0)`;
+        const rounded = Math.max(1, Math.min(60, Math.ceil(clamped)));
+        dialEl.setAttribute("aria-valuenow", String(rounded));
+        dialEl.setAttribute("aria-valuetext", `${rounded} ${rounded === 1 ? "minute" : "minutes"}`);
+      }
+
+      function renderDialLock() {
+        const isLocked = state.status === "running";
+        dialEl.classList.toggle("is-locked", isLocked);
+        dialEl.setAttribute("aria-disabled", isLocked ? "true" : "false");
+      }
+
+      function renderClock(remainingMs) {
+        const displaySeconds = Math.ceil((remainingMs / MINUTE_MS) * 60);
+        const clampedSec = Math.max(0, displaySeconds);
+        const mins = Math.floor(clampedSec / 60);
+        const secs = clampedSec % 60;
+
+        const mm = String(mins).padStart(2, "0");
+        const ss = String(secs).padStart(2, "0");
+        const chars = [mm[0], mm[1], ":", ss[0], ss[1]];
+        const spans = clockEl.children;
+        for (let i = 0; i < spans.length; i += 1) {
+          spans[i].textContent = chars[i];
+        }
+        clockEl.setAttribute("aria-label", `${mins} minutes ${secs} seconds`);
+
+        if (state.status === "running") {
+          document.title = `${mm}:${ss} · ${MODE_LABELS[state.mode]} · Windup`;
+        } else if (state.status === "paused") {
+          document.title = `${mm}:${ss} (Paused) · Windup`;
+        } else {
+          document.title = `${mm}:${ss} · Windup`;
+        }
+      }
+
+      function renderCycleDots() {
+        const dots = cycleDotsEl.children;
+        for (let i = 0; i < dots.length; i += 1) {
+          dots[i].classList.toggle("is-filled", i < state.cycleCount);
+        }
+        cycleDotsEl.setAttribute("aria-label", `${state.cycleCount} of 4 focus sessions completed`);
+      }
+
+      function renderControls() {
+        if (state.status === "running") {
+          startBtn.textContent = "Pause";
+        } else if (state.status === "paused") {
+          startBtn.textContent = "Resume";
+        } else {
+          startBtn.textContent = "Start";
+        }
+      }
+
+      function renderMode() {
+        htmlEl.setAttribute("data-mode", state.mode);
+        modeTabs.forEach((tab) => {
+          tab.setAttribute("aria-selected", tab.dataset.mode === state.mode ? "true" : "false");
+        });
+      }
+
+      function renderWorkingOn() {
+        const active = state.tasks.find((t) => t.id === state.activeTaskId);
+        if (active) {
+          workingOnBtn.innerHTML = 'Working on: <strong id="working-on-title"></strong>';
+          workingOnBtn.querySelector("strong").textContent = active.title;
+        } else {
+          workingOnBtn.textContent = "Choose a task";
+        }
+      }
+
+      function renderAll(liveTick) {
+        const remainingMs = getRemainingMs();
+        renderMode();
+        renderClock(remainingMs);
+        positionDial(remainingMs / MINUTE_MS, Boolean(liveTick));
+        renderDialLock();
+        renderControls();
+        renderWorkingOn();
+        renderCycleDots();
+        renderAudioBar();
+        if (activePanel === "stats") {
+          renderPanelContent("stats");
+        } else if (activePanel === "tasks" && editingTaskId === null) {
+          const activeEl = document.activeElement;
+          if (!activeEl || !sheetBody.contains(activeEl) || activeEl.tagName !== "INPUT") {
+            renderPanelContent("tasks");
+          }
+        }
+      }
+
+      function saveState() {
+        state.updatedAt = Date.now();
+        safeWriteStorage(state);
+      }
+
+      /* Inline Web Worker for reliable screen updates, with setInterval fallback */
+      function ensureTickerRunning() {
+        if (tickWorker || fallbackTimerId !== null) return;
+        try {
+          const workerSource = [
+            "let id = null;",
+            "self.onmessage = function(e) {",
+            "  if (e.data === 'start' && id === null) {",
+            "    id = setInterval(function() { self.postMessage('tick'); }, 200);",
+            "  } else if (e.data === 'stop' && id !== null) {",
+            "    clearInterval(id); id = null;",
+            "  }",
+            "};"
+          ].join("\n");
+          const blob = new Blob([workerSource], { type: "application/javascript" });
+          const url = URL.createObjectURL(blob);
+          tickWorker = new Worker(url);
+          URL.revokeObjectURL(url);
+          tickWorker.onmessage = onTick;
+          tickWorker.postMessage("start");
+        } catch (_) {
+          tickWorker = null;
+          fallbackTimerId = window.setInterval(onTick, 200);
+        }
+      }
+
+      function stopTicker() {
+        if (tickWorker) {
+          tickWorker.postMessage("stop");
+          tickWorker.terminate();
+          tickWorker = null;
+        }
+        if (fallbackTimerId !== null) {
+          window.clearInterval(fallbackTimerId);
+          fallbackTimerId = null;
+        }
+      }
+
+      function nextModeAfter(mode, cycleCount) {
+        if (mode === "focus") {
+          return cycleCount >= 4 ? "long" : "short";
+        }
+        return "focus";
+      }
+
+      function showCompletionNotification(finishedMode, nextMode) {
+        if (!state.settings.notifications) return;
+        if (!("Notification" in window) || Notification.permission !== "granted") return;
+        try {
+          const title = `${MODE_LABELS[finishedMode]} complete`;
+          const body = `Ready for ${MODE_LABELS[nextMode].toLowerCase()}.`;
+          const notif = new Notification(title, {
+            body,
+            tag: "windup-session",
+            silent: true
+          });
+          notif.onclick = () => {
+            try { window.focus(); } catch (_) {}
+            try { notif.close(); } catch (_) {}
+          };
+          window.setTimeout(() => {
+            try { notif.close(); } catch (_) {}
+          }, 6000);
+        } catch (_) {
+          /* Ignore notification failures */
+        }
+      }
+
+      function recordAndAdvanceCompletion(finishedSessionId, finishedMode, wasWhileAway) {
+        /* Multi-tab deduplication: check latest storage before counting */
+        const disk = safeReadStorage();
+        if (disk && Array.isArray(disk.recordedSessionIds) && disk.recordedSessionIds.includes(finishedSessionId)) {
+          state = mergeSavedState(disk);
+          stopTicker();
+          syncWakeLock();
+          renderAll(false);
+          return;
+        }
+
+        const recorded = Array.isArray(disk && disk.recordedSessionIds)
+          ? disk.recordedSessionIds.slice()
+          : state.recordedSessionIds.slice();
+        recorded.push(finishedSessionId);
+        if (recorded.length > MAX_RECORDED_IDS) {
+          recorded.splice(0, recorded.length - MAX_RECORDED_IDS);
+        }
+
+        let nextCycle = state.cycleCount;
+        let nextTodayFocus = state.todayFocusCount;
+        const nextDailyStats = Object.assign({}, state.dailyStats);
+        let nextTasks = state.tasks.map((t) => Object.assign({}, t));
+
+        if (finishedMode === "focus") {
+          nextCycle = Math.min(4, nextCycle + 1);
+          nextTodayFocus += 1;
+
+          const todayKey = getLocalDateKey();
+          const prevDay = nextDailyStats[todayKey] || { sessions: 0, minutes: 0 };
+          nextDailyStats[todayKey] = {
+            sessions: (prevDay.sessions || 0) + 1,
+            minutes: (prevDay.minutes || 0) + clampMinutes(state.durationMinutes, getModeDefaultMinutes("focus"))
+          };
+
+          if (state.activeTaskId) {
+            const target = nextTasks.find((t) => t.id === state.activeTaskId);
+            if (target) {
+              target.sessions = (target.sessions || 0) + 1;
+            }
+          }
+        } else if (finishedMode === "long") {
+          nextCycle = 0;
+        }
+
+        const nextMode = nextModeAfter(finishedMode, nextCycle);
+        const nextMinutes = getModeDefaultMinutes(nextMode);
+
+        state = Object.assign(state, {
+          mode: nextMode,
+          status: "idle",
+          durationMinutes: nextMinutes,
+          remainingMs: nextMinutes * MINUTE_MS,
+          endsAt: null,
+          cycleCount: nextCycle,
+          todayFocusCount: nextTodayFocus,
+          sessionId: makeId(),
+          recordedSessionIds: recorded,
+          dailyStats: nextDailyStats,
+          tasks: nextTasks,
+          updatedAt: Date.now()
+        });
+
+        stopTicker();
+        saveState();
+        syncWakeLock();
+        renderAll(false);
+
+        const finishedLabel = MODE_LABELS[finishedMode];
+        const nextLabel = MODE_LABELS[nextMode];
+        if (wasWhileAway) {
+          cancelScheduledBell();
+          showNotice(`${finishedLabel} finished while you were away. Ready for ${nextLabel.toLowerCase()}.`);
+          announce(`${finishedLabel} finished while you were away. Switched to ${nextLabel}.`);
+        } else {
+          const alreadyScheduledRinging =
+            scheduledBell &&
+            scheduledBell.sessionId === finishedSessionId &&
+            audioCtx &&
+            scheduledBell.startAt <= audioCtx.currentTime + 0.35;
+          if (alreadyScheduledRinging) {
+            bellPlayedSessionIds.add(finishedSessionId);
+            scheduledBell = null;
+            triggerBellDucking();
+          } else {
+            cancelScheduledBell();
+            playEndBellNow(finishedSessionId);
+          }
+
+          handleTimerAudioOnModeChange(nextMode);
+          showCompletionNotification(finishedMode, nextMode);
+          showNotice(`${finishedLabel} complete. Ready for ${nextLabel.toLowerCase()}.`);
+          announce(`${finishedLabel} complete. Switched to ${nextLabel}.`);
+          if (state.settings.autoStart) {
+            startTimer();
+          }
+        }
+      }
+
+      function onTick() {
+        if (state.status !== "running") {
+          stopTicker();
+          return;
+        }
+        const remainingMs = getRemainingMs();
+        if (remainingMs <= 0) {
+          recordAndAdvanceCompletion(state.sessionId, state.mode, false);
+          return;
+        }
+        renderClock(remainingMs);
+        positionDial(remainingMs / MINUTE_MS, true);
+      }
+
+      function startTimer() {
+        hideNotice();
+        ensureAudioContext();
+        if (state.status === "running") return;
+        const remaining = getRemainingMs();
+        if (remaining <= 0) {
+          state.remainingMs = state.durationMinutes * MINUTE_MS;
+        } else {
+          state.remainingMs = remaining;
+        }
+        state.status = "running";
+        state.endsAt = Date.now() + state.remainingMs;
+        saveState();
+        ensureTickerRunning();
+        scheduleEndBell(state.remainingMs);
+        handleTimerAudioOnStart();
+        syncWakeLock();
+        renderAll(true);
+        announce(`${MODE_LABELS[state.mode]} started.`);
+      }
+
+      function pauseTimer() {
+        if (state.status !== "running") return;
+        const remaining = getRemainingMs();
+        if (remaining <= 0) {
+          recordAndAdvanceCompletion(state.sessionId, state.mode, false);
+          return;
+        }
+        state.status = "paused";
+        state.remainingMs = remaining;
+        state.endsAt = null;
+        stopTicker();
+        cancelScheduledBell();
+        saveState();
+        syncWakeLock();
+        renderAll(false);
+        announce(`${MODE_LABELS[state.mode]} paused.`);
+      }
+
+      function toggleStartPause() {
+        if (state.status === "running") {
+          pauseTimer();
+        } else {
+          startTimer();
+        }
+      }
+
+      function resetTimer() {
+        hideNotice();
+        stopTicker();
+        cancelScheduledBell();
+        const modeDefault = getModeDefaultMinutes(state.mode);
+        if (state.status === "idle" && state.durationMinutes !== modeDefault) {
+          state.durationMinutes = modeDefault;
+        }
+        state.status = "idle";
+        state.endsAt = null;
+        state.remainingMs = state.durationMinutes * MINUTE_MS;
+        state.sessionId = makeId();
+        saveState();
+        syncWakeLock();
+        renderAll(false);
+        announce(`${MODE_LABELS[state.mode]} reset to ${state.durationMinutes} minutes.`);
+      }
+
+      function skipSession() {
+        hideNotice();
+        stopTicker();
+        cancelScheduledBell();
+        if (state.mode === "long") {
+          state.cycleCount = 0;
+        }
+        const nextMode = nextModeAfter(state.mode, state.cycleCount);
+        const nextMinutes = getModeDefaultMinutes(nextMode);
+        state.mode = nextMode;
+        state.status = "idle";
+        state.durationMinutes = nextMinutes;
+        state.remainingMs = nextMinutes * MINUTE_MS;
+        state.endsAt = null;
+        state.sessionId = makeId();
+        saveState();
+        handleTimerAudioOnModeChange(nextMode);
+        syncWakeLock();
+        renderAll(false);
+        announce(`Skipped to ${MODE_LABELS[nextMode]}.`);
+      }
+
+      function switchMode(targetMode) {
+        if (!DEFAULT_MINUTES[targetMode]) return;
+        if (targetMode === state.mode && state.status === "idle") return;
+        hideNotice();
+        stopTicker();
+        cancelScheduledBell();
+        const mins = getModeDefaultMinutes(targetMode);
+        state.mode = targetMode;
+        state.status = "idle";
+        state.durationMinutes = mins;
+        state.remainingMs = mins * MINUTE_MS;
+        state.endsAt = null;
+        state.sessionId = makeId();
+        saveState();
+        handleTimerAudioOnModeChange(targetMode);
+        syncWakeLock();
+        renderAll(false);
+        announce(`Switched to ${MODE_LABELS[targetMode]}.`);
+      }
+
+      function getLast7Days() {
+        const days = [];
+        const today = new Date();
+        for (let i = 6; i >= 0; i -= 1) {
+          const d = new Date(today.getFullYear(), today.getMonth(), today.getDate() - i);
+          const key = getLocalDateKey(d);
+          const entry = state.dailyStats[key] || { sessions: 0, minutes: 0 };
+          days.push({
+            key,
+            label: d.toLocaleDateString(undefined, { weekday: "short" }),
+            sessions: entry.sessions || 0,
+            minutes: entry.minutes || 0,
+            isToday: i === 0
+          });
+        }
+        return days;
+      }
+
+      function createToggleRow(labelText, descText, checked, onToggle, extraAttr) {
+        const row = document.createElement("div");
+        row.className = "setting-row";
+
+        const textWrap = document.createElement("div");
+        textWrap.className = "setting-text";
+        const title = document.createElement("span");
+        title.className = "setting-name";
+        title.textContent = labelText;
+        textWrap.appendChild(title);
+
+        if (descText) {
+          const desc = document.createElement("span");
+          desc.className = "setting-desc";
+          desc.textContent = descText;
+          textWrap.appendChild(desc);
+        }
+
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "toggle-btn";
+        btn.setAttribute("role", "switch");
+        btn.setAttribute("aria-checked", checked ? "true" : "false");
+        btn.setAttribute("aria-label", labelText);
+        if (extraAttr) {
+          btn.setAttribute(extraAttr, "true");
+        }
+        btn.innerHTML = '<span class="toggle-track"><span class="toggle-thumb"></span></span>';
+        btn.addEventListener("click", () => {
+          const next = btn.getAttribute("aria-checked") !== "true";
+          onToggle(next, btn, textWrap);
+        });
+
+        row.append(textWrap, btn);
+        return row;
+      }
+
+      function renderTasksPanel() {
+        const addSec = document.createElement("div");
+        addSec.className = "panel-section";
+
+        const form = document.createElement("form");
+        form.className = "task-add-form";
+        const input = document.createElement("input");
+        input.type = "text";
+        input.className = "text-input";
+        input.placeholder = "Add a task...";
+        input.setAttribute("aria-label", "New task name");
+        input.maxLength = 120;
+
+        const addBtn = document.createElement("button");
+        addBtn.type = "submit";
+        addBtn.className = "btn-solid-ink";
+        addBtn.textContent = "Add";
+
+        form.append(input, addBtn);
+        form.addEventListener("submit", (e) => {
+          e.preventDefault();
+          const title = input.value.trim();
+          if (!title) return;
+          const newTask = {
+            id: makeId(),
+            title,
+            done: false,
+            sessions: 0
+          };
+          state.tasks.unshift(newTask);
+          if (!state.activeTaskId) {
+            state.activeTaskId = newTask.id;
+          }
+          saveState();
+          renderWorkingOn();
+          renderPanelContent("tasks");
+        });
+        addSec.appendChild(form);
+
+        const listSec = document.createElement("div");
+        listSec.className = "panel-section";
+
+        if (state.tasks.length === 0) {
+          const empty = document.createElement("p");
+          empty.className = "panel-note";
+          empty.textContent = "No tasks yet. Add one above to track sessions per task.";
+          listSec.appendChild(empty);
+          sheetBody.append(addSec, listSec);
+          return;
+        }
+
+        const ul = document.createElement("ul");
+        ul.className = "task-list";
+
+        state.tasks.forEach((task) => {
+          const li = document.createElement("li");
+          li.className =
+            "task-item" +
+            (task.id === state.activeTaskId ? " is-active" : "") +
+            (task.done ? " is-done" : "");
+
+          if (editingTaskId === task.id) {
+            const editForm = document.createElement("form");
+            editForm.className = "task-edit-row";
+
+            const editInput = document.createElement("input");
+            editInput.type = "text";
+            editInput.className = "text-input";
+            editInput.value = task.title;
+            editInput.maxLength = 120;
+            editInput.setAttribute("aria-label", "Edit task name");
+
+            const saveBtn = document.createElement("button");
+            saveBtn.type = "submit";
+            saveBtn.className = "btn-solid-ink";
+            saveBtn.textContent = "Save";
+
+            const cancelBtn = document.createElement("button");
+            cancelBtn.type = "button";
+            cancelBtn.className = "btn-outline-ink";
+            cancelBtn.textContent = "Cancel";
+            cancelBtn.addEventListener("click", () => {
+              editingTaskId = null;
+              renderPanelContent("tasks");
+            });
+
+            editForm.addEventListener("submit", (e) => {
+              e.preventDefault();
+              const nextTitle = editInput.value.trim();
+              if (nextTitle) {
+                task.title = nextTitle;
+                saveState();
+                renderWorkingOn();
+              }
+              editingTaskId = null;
+              renderPanelContent("tasks");
+            });
+
+            editForm.append(editInput, saveBtn, cancelBtn);
+            li.appendChild(editForm);
+            ul.appendChild(li);
+            requestAnimationFrame(() => editInput.focus());
+            return;
+          }
+
+          /* Done toggle */
+          const checkBtn = document.createElement("button");
+          checkBtn.type = "button";
+          checkBtn.className = "task-icon-btn";
+          checkBtn.setAttribute("aria-label", task.done ? `Mark "${task.title}" not done` : `Mark "${task.title}" done`);
+          checkBtn.setAttribute("aria-pressed", task.done ? "true" : "false");
+          checkBtn.innerHTML = task.done
+            ? '<span class="task-check-box"><svg width="12" height="12" viewBox="0 0 12 12" fill="none"><path d="M2.5 6l2.5 2.5 4.5-5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>'
+            : '<span class="task-check-box"></span>';
+          checkBtn.addEventListener("click", () => {
+            task.done = !task.done;
+            if (task.done && state.activeTaskId === task.id) {
+              const nextOpen = state.tasks.find((t) => !t.done && t.id !== task.id);
+              state.activeTaskId = nextOpen ? nextOpen.id : null;
+            } else if (!task.done && !state.activeTaskId) {
+              state.activeTaskId = task.id;
+            }
+            saveState();
+            renderWorkingOn();
+            renderPanelContent("tasks");
+          });
+
+          /* Select active task */
+          const selectBtn = document.createElement("button");
+          selectBtn.type = "button";
+          selectBtn.className = "task-select";
+          selectBtn.setAttribute("aria-pressed", state.activeTaskId === task.id ? "true" : "false");
+
+          if (state.activeTaskId === task.id) {
+            const dot = document.createElement("span");
+            dot.className = "task-active-dot";
+            dot.setAttribute("aria-hidden", "true");
+            selectBtn.appendChild(dot);
+          }
+
+          const titleSpan = document.createElement("span");
+          titleSpan.className = "task-title";
+          titleSpan.textContent = task.title;
+          selectBtn.appendChild(titleSpan);
+
+          if ((task.sessions || 0) > 0) {
+            const countSpan = document.createElement("span");
+            countSpan.className = "task-count";
+            countSpan.textContent = `${task.sessions}`;
+            countSpan.setAttribute("aria-label", `${task.sessions} sessions`);
+            selectBtn.appendChild(countSpan);
+          }
+
+          selectBtn.addEventListener("click", () => {
+            state.activeTaskId = task.id;
+            saveState();
+            renderWorkingOn();
+            renderPanelContent("tasks");
+          });
+
+          /* Edit button */
+          const editBtn = document.createElement("button");
+          editBtn.type = "button";
+          editBtn.className = "task-icon-btn";
+          editBtn.setAttribute("aria-label", `Edit "${task.title}"`);
+          editBtn.innerHTML =
+            '<svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">' +
+            '<path d="M11.3 2.7a1.5 1.5 0 012.1 2.1L5.2 13l-2.8.7.7-2.8 8.2-8.2z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/>' +
+            '</svg>';
+          editBtn.addEventListener("click", () => {
+            editingTaskId = task.id;
+            renderPanelContent("tasks");
+          });
+
+          /* Delete button */
+          const delBtn = document.createElement("button");
+          delBtn.type = "button";
+          delBtn.className = "task-icon-btn";
+          delBtn.setAttribute("aria-label", `Delete "${task.title}"`);
+          delBtn.innerHTML =
+            '<svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">' +
+            '<path d="M3 4.5h10M6 4.5V3h4v1.5M5 4.5l.6 8.5h4.8l.6-8.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>' +
+            '</svg>';
+          delBtn.addEventListener("click", () => {
+            state.tasks = state.tasks.filter((t) => t.id !== task.id);
+            if (state.activeTaskId === task.id) {
+              const nextOpen = state.tasks.find((t) => !t.done) || state.tasks[0];
+              state.activeTaskId = nextOpen ? nextOpen.id : null;
+            }
+            if (editingTaskId === task.id) {
+              editingTaskId = null;
+            }
+            saveState();
+            renderWorkingOn();
+            renderPanelContent("tasks");
+          });
+
+          li.append(checkBtn, selectBtn, editBtn, delBtn);
+          ul.appendChild(li);
+        });
+
+        listSec.appendChild(ul);
+        sheetBody.append(addSec, listSec);
+      }
+
+      function renderStatsPanel() {
+        const todayKey = getLocalDateKey();
+        const today = state.dailyStats[todayKey] || { sessions: 0, minutes: 0 };
+
+        const summarySec = document.createElement("div");
+        summarySec.className = "panel-section";
+
+        const summary = document.createElement("div");
+        summary.className = "stats-summary";
+
+        const sBlock = document.createElement("div");
+        sBlock.className = "stat-block";
+        const sVal = document.createElement("span");
+        sVal.className = "stat-value";
+        sVal.textContent = String(today.sessions || 0);
+        const sCap = document.createElement("span");
+        sCap.className = "stat-caption";
+        sCap.textContent = "Today's sessions";
+        sBlock.append(sVal, sCap);
+
+        const mBlock = document.createElement("div");
+        mBlock.className = "stat-block";
+        const mVal = document.createElement("span");
+        mVal.className = "stat-value";
+        mVal.textContent = String(today.minutes || 0);
+        const mCap = document.createElement("span");
+        mCap.className = "stat-caption";
+        mCap.textContent = "Focus minutes";
+        mBlock.append(mVal, mCap);
+
+        summary.append(sBlock, mBlock);
+        summarySec.appendChild(summary);
+
+        const chartSec = document.createElement("div");
+        chartSec.className = "panel-section";
+
+        const chartLabel = document.createElement("p");
+        chartLabel.className = "panel-label";
+        chartLabel.textContent = "Last 7 days (minutes)";
+
+        const days = getLast7Days();
+        const maxMin = Math.max(25, ...days.map((d) => d.minutes));
+
+        const grid = document.createElement("div");
+        grid.className = "chart-grid";
+        grid.setAttribute("role", "img");
+        grid.setAttribute(
+          "aria-label",
+          "7-day focus minutes: " + days.map((d) => `${d.label} ${d.minutes} minutes`).join(", ")
+        );
+
+        days.forEach((day) => {
+          const col = document.createElement("div");
+          col.className = "chart-col" + (day.isToday ? " is-today" : "");
+
+          const minEl = document.createElement("span");
+          minEl.className = "chart-min";
+          minEl.textContent = day.minutes > 0 ? String(day.minutes) : "0";
+
+          const track = document.createElement("div");
+          track.className = "chart-bar-track";
+
+          const bar = document.createElement("div");
+          bar.className = "chart-bar" + (day.minutes > 0 ? " has-data" : "");
+          const pct = day.minutes > 0 ? Math.max(8, Math.round((day.minutes / maxMin) * 100)) : 4;
+          bar.style.height = `${pct}%`;
+
+          const dayEl = document.createElement("span");
+          dayEl.className = "chart-day";
+          dayEl.textContent = day.label;
+
+          track.appendChild(bar);
+          col.append(minEl, track, dayEl);
+          grid.appendChild(col);
+        });
+
+        chartSec.append(chartLabel, grid);
+        sheetBody.append(summarySec, chartSec);
+      }
+
+      function renderSettingsPanel() {
+        /* 1. Durations */
+        const durSec = document.createElement("div");
+        durSec.className = "panel-section";
+        const durTitle = document.createElement("p");
+        durTitle.className = "panel-label";
+        durTitle.textContent = "Session lengths";
+
+        const durNote = document.createElement("p");
+        durNote.className = "panel-note";
+        durNote.textContent = "Changes while running apply from the next session.";
+        durSec.append(durTitle, durNote);
+
+        ["focus", "short", "long"].forEach((modeKey) => {
+          const row = document.createElement("div");
+          row.className = "setting-row";
+
+          const label = document.createElement("label");
+          label.className = "setting-name";
+          label.htmlFor = `dur-${modeKey}`;
+          label.textContent = MODE_LABELS[modeKey];
+
+          const wrap = document.createElement("div");
+          wrap.className = "num-wrap";
+
+          const input = document.createElement("input");
+          input.type = "number";
+          input.id = `dur-${modeKey}`;
+          input.className = "num-input";
+          input.min = "1";
+          input.max = "60";
+          input.step = "1";
+          input.value = String(getModeDefaultMinutes(modeKey));
+
+          const applyDuration = () => {
+            const val = clampMinutes(input.value, getModeDefaultMinutes(modeKey));
+            input.value = String(val);
+            state.settings.durations[modeKey] = val;
+            if (state.status === "idle" && state.mode === modeKey) {
+              state.durationMinutes = val;
+              state.remainingMs = val * MINUTE_MS;
+              state.sessionId = makeId();
+              renderAll(false);
+            }
+            saveState();
+          };
+
+          input.addEventListener("change", applyDuration);
+          input.addEventListener("blur", applyDuration);
+
+          const unit = document.createElement("span");
+          unit.className = "num-unit";
+          unit.textContent = "min";
+
+          wrap.append(input, unit);
+          row.append(label, wrap);
+          durSec.appendChild(row);
+        });
+
+        /* 2. Behavior & Sound */
+        const behSec = document.createElement("div");
+        behSec.className = "panel-section";
+        const behTitle = document.createElement("p");
+        behTitle.className = "panel-label";
+        behTitle.textContent = "Sound & behavior";
+        behSec.appendChild(behTitle);
+
+        behSec.appendChild(
+          createToggleRow(
+            "Auto-start next session",
+            "Begin the next focus or break session automatically.",
+            state.settings.autoStart,
+            (next, btn) => {
+              state.settings.autoStart = next;
+              btn.setAttribute("aria-checked", next ? "true" : "false");
+              saveState();
+            }
+          )
+        );
+
+        behSec.appendChild(
+          createToggleRow(
+            "Button & dial clicks",
+            "Subtle sound when clicking buttons or winding the dial.",
+            state.settings.tactileSounds,
+            (next, btn) => {
+              state.settings.tactileSounds = next;
+              btn.setAttribute("aria-checked", next ? "true" : "false");
+              saveState();
+              if (next) {
+                ensureAudioContext();
+                playButtonClick();
+              }
+            },
+            "data-no-click-sound"
+          )
+        );
+
+        /* Bell volume slider */
+        const volRow = document.createElement("div");
+        volRow.className = "range-row";
+        const volHead = document.createElement("div");
+        volHead.className = "range-head";
+        const volLabel = document.createElement("label");
+        volLabel.htmlFor = "bell-volume";
+        volLabel.textContent = "Bell volume";
+        const volVal = document.createElement("span");
+        volVal.className = "range-val";
+        volVal.textContent = `${state.settings.bellVolume}%`;
+        volHead.append(volLabel, volVal);
+
+        const volRange = document.createElement("input");
+        volRange.type = "range";
+        volRange.id = "bell-volume";
+        volRange.className = "range-input";
+        volRange.min = "0";
+        volRange.max = "100";
+        volRange.step = "5";
+        volRange.value = String(state.settings.bellVolume);
+        volRange.addEventListener("input", () => {
+          const val = Math.max(0, Math.min(100, Number(volRange.value)));
+          state.settings.bellVolume = val;
+          volVal.textContent = `${val}%`;
+        });
+        volRange.addEventListener("change", () => {
+          saveState();
+          if (state.status === "running") {
+            scheduleEndBell(getRemainingMs());
+          }
+          playEndBellNow(null);
+        });
+        volRow.append(volHead, volRange);
+        behSec.appendChild(volRow);
+
+        /* Notifications toggle */
+        const notifDescBase = "Phones may delay alerts when the screen is locked.";
+        const notifSupported = "Notification" in window;
+        let notifDesc = notifSupported ? notifDescBase : "Notifications are not supported in this browser.";
+        if (notifSupported && Notification.permission === "denied") {
+          notifDesc = "Blocked in browser settings. " + notifDescBase;
+        }
+        behSec.appendChild(
+          createToggleRow(
+            "Notifications",
+            notifDesc,
+            state.settings.notifications,
+            async (next, btn, textWrap) => {
+              if (!next) {
+                state.settings.notifications = false;
+                btn.setAttribute("aria-checked", "false");
+                saveState();
+                return;
+              }
+              if (!notifSupported) {
+                state.settings.notifications = false;
+                btn.setAttribute("aria-checked", "false");
+                return;
+              }
+              try {
+                const perm = Notification.permission === "granted"
+                  ? "granted"
+                  : await Notification.requestPermission();
+                const granted = perm === "granted";
+                state.settings.notifications = granted;
+                btn.setAttribute("aria-checked", granted ? "true" : "false");
+                const descEl = textWrap.querySelector(".setting-desc");
+                if (descEl && !granted) {
+                  descEl.textContent = "Permission not granted. " + notifDescBase;
+                }
+                saveState();
+              } catch (_) {
+                state.settings.notifications = false;
+                btn.setAttribute("aria-checked", "false");
+              }
+            }
+          )
+        );
+
+        /* Keep screen awake toggle */
+        const wakeSupported = "wakeLock" in navigator;
+        behSec.appendChild(
+          createToggleRow(
+            "Keep screen awake",
+            wakeSupported
+              ? "Prevent screen sleep while a session is running."
+              : "Wake Lock is not supported in this browser.",
+            state.settings.keepAwake,
+            (next, btn) => {
+              state.settings.keepAwake = wakeSupported ? next : false;
+              btn.setAttribute("aria-checked", state.settings.keepAwake ? "true" : "false");
+              saveState();
+              syncWakeLock();
+            }
+          )
+        );
+
+        /* 3. Wallpaper (Phase 5) */
+        const wallSec = document.createElement("div");
+        wallSec.className = "panel-section";
+        const wallTitle = document.createElement("p");
+        wallTitle.className = "panel-label";
+        wallTitle.textContent = "Wallpaper";
+
+        const wallStatus = document.createElement("div");
+        wallStatus.className = "status-row";
+        const wallStatusLabel = document.createElement("span");
+        wallStatusLabel.textContent = wallpaperMeta
+          ? `${wallpaperMeta.name} (${wallpaperMeta.width} × ${wallpaperMeta.height})`
+          : "Background image";
+        const wallStatusPill = document.createElement("span");
+        wallStatusPill.className = "status-pill";
+        wallStatusPill.textContent = wallpaperMeta ? "Active" : "Not set";
+        wallStatus.append(wallStatusLabel, wallStatusPill);
+
+        const fileInput = document.createElement("input");
+        fileInput.type = "file";
+        fileInput.accept = ".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp";
+        fileInput.hidden = true;
+        fileInput.addEventListener("change", () => {
+          const file = fileInput.files && fileInput.files[0];
+          fileInput.value = "";
+          if (file) {
+            handleWallpaperFile(file);
+          }
+        });
+
+        const dropzone = document.createElement("div");
+        dropzone.className = "wall-dropzone";
+
+        const dropHint = document.createElement("p");
+        dropHint.className = "wall-drop-hint";
+        dropHint.textContent =
+          "Drop a JPG, PNG, or WebP photo here, or choose a file. Large images shrink to 2560px and never leave your device.";
+
+        const actions = document.createElement("div");
+        actions.className = "wall-actions";
+
+        const pickBtn = document.createElement("button");
+        pickBtn.type = "button";
+        pickBtn.className = "btn-solid-ink";
+        pickBtn.textContent = wallpaperMeta ? "Replace photo" : "Choose photo";
+        pickBtn.addEventListener("click", () => fileInput.click());
+        actions.appendChild(pickBtn);
+
+        if (wallpaperMeta) {
+          const removeBtn = document.createElement("button");
+          removeBtn.type = "button";
+          removeBtn.className = "btn-outline-ink";
+          removeBtn.textContent = "Remove";
+          removeBtn.addEventListener("click", removeWallpaper);
+          actions.appendChild(removeBtn);
+        }
+
+        dropzone.append(dropHint, actions, fileInput);
+
+        dropzone.addEventListener("dragover", (e) => {
+          e.preventDefault();
+          dropzone.classList.add("is-dragover");
+        });
+        dropzone.addEventListener("dragleave", () => {
+          dropzone.classList.remove("is-dragover");
+        });
+        dropzone.addEventListener("drop", (e) => {
+          e.preventDefault();
+          dropzone.classList.remove("is-dragover");
+          const file = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+          if (file) {
+            handleWallpaperFile(file);
+          }
+        });
+
+        const errEl = document.createElement("p");
+        errEl.className = "wall-error";
+        errEl.setAttribute("role", "alert");
+        errEl.hidden = !wallpaperError;
+        errEl.textContent = wallpaperError;
+
+        wallSec.append(wallTitle, wallStatus, dropzone, errEl);
+
+        if (wallpaperMeta) {
+          /* Dim slider */
+          const dimRow = document.createElement("div");
+          dimRow.className = "range-row";
+          const dimHead = document.createElement("div");
+          dimHead.className = "range-head";
+          const dimLabel = document.createElement("label");
+          dimLabel.htmlFor = "wall-dim";
+          dimLabel.textContent = "Dim";
+          const dimVal = document.createElement("span");
+          dimVal.className = "range-val";
+          dimVal.textContent = `${state.settings.wallpaper.dim}%`;
+          dimHead.append(dimLabel, dimVal);
+
+          const dimRange = document.createElement("input");
+          dimRange.type = "range";
+          dimRange.id = "wall-dim";
+          dimRange.className = "range-input";
+          dimRange.min = "0";
+          dimRange.max = "75";
+          dimRange.step = "5";
+          dimRange.value = String(state.settings.wallpaper.dim);
+          dimRange.addEventListener("input", () => {
+            const val = Math.max(0, Math.min(75, Number(dimRange.value)));
+            state.settings.wallpaper.dim = val;
+            dimVal.textContent = `${val}%`;
+            applyWallpaperStyles();
+          });
+          dimRange.addEventListener("change", saveState);
+          dimRow.append(dimHead, dimRange);
+
+          /* Blur slider */
+          const blurRow = document.createElement("div");
+          blurRow.className = "range-row";
+          const blurHead = document.createElement("div");
+          blurHead.className = "range-head";
+          const blurLabel = document.createElement("label");
+          blurLabel.htmlFor = "wall-blur";
+          blurLabel.textContent = "Blur";
+          const blurVal = document.createElement("span");
+          blurVal.className = "range-val";
+          blurVal.textContent = `${state.settings.wallpaper.blur}px`;
+          blurHead.append(blurLabel, blurVal);
+
+          const blurRange = document.createElement("input");
+          blurRange.type = "range";
+          blurRange.id = "wall-blur";
+          blurRange.className = "range-input";
+          blurRange.min = "0";
+          blurRange.max = "24";
+          blurRange.step = "2";
+          blurRange.value = String(state.settings.wallpaper.blur);
+          blurRange.addEventListener("input", () => {
+            const val = Math.max(0, Math.min(24, Number(blurRange.value)));
+            state.settings.wallpaper.blur = val;
+            blurVal.textContent = `${val}px`;
+            applyWallpaperStyles();
+          });
+          blurRange.addEventListener("change", saveState);
+          blurRow.append(blurHead, blurRange);
+
+          wallSec.append(dimRow, blurRow);
+
+          wallSec.appendChild(
+            createToggleRow(
+              "Transparent backdrop",
+              "Let the wallpaper show behind the timer without colored boxes.",
+              state.settings.wallpaper.transparentBackdrop !== false,
+              (next, btn) => {
+                state.settings.wallpaper.transparentBackdrop = next;
+                btn.setAttribute("aria-checked", next ? "true" : "false");
+                applyWallpaperStyles();
+                saveState();
+              }
+            )
+          );
+
+          wallSec.appendChild(
+            createToggleRow(
+              "Transparent dial",
+              "See the wallpaper through the dial. Turn off if the image makes ticks hard to read.",
+              state.settings.wallpaper.transparentDial !== false,
+              (next, btn) => {
+                state.settings.wallpaper.transparentDial = next;
+                btn.setAttribute("aria-checked", next ? "true" : "false");
+                applyWallpaperStyles();
+                saveState();
+              }
+            )
+          );
+        }
+
+        sheetBody.append(durSec, behSec, wallSec);
+      }
+
+      function getAmbientIconSvg(id) {
+        const icons = {
+          rain: '<svg width="18" height="18" viewBox="0 0 18 18" fill="none" aria-hidden="true"><path d="M5 10.5a3.2 3.2 0 01-.2-6.4A4.2 4.2 0 0113 4.8a2.8 2.8 0 01.5 5.6H5z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M6 13.5l-1 2M9.5 13.5l-1 2M13 13.5l-1 2" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>',
+          forest: '<svg width="18" height="18" viewBox="0 0 18 18" fill="none" aria-hidden="true"><path d="M9 2.5L4.5 8.5h3L4 13h10l-3.5-4.5h3L9 2.5z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M9 13v3" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>',
+          waves: '<svg width="18" height="18" viewBox="0 0 18 18" fill="none" aria-hidden="true"><path d="M2.5 7.5c1.5-1.5 3-1.5 4.5 0s3 1.5 4.5 0 3-1.5 4 0" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><path d="M2.5 11.5c1.5-1.5 3-1.5 4.5 0s3 1.5 4.5 0 3-1.5 4 0" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>',
+          fire: '<svg width="18" height="18" viewBox="0 0 18 18" fill="none" aria-hidden="true"><path d="M9.2 2.5c.8 2.2-.3 3.6-1.4 4.7-1.1 1-1.8 2.1-1.8 3.6a3.2 3.2 0 006.4 0c0-1.9-1-3.3-2-4.6-.4-.6-.8-1.5-1.2-3.7z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M9 14a1.6 1.6 0 01-1.5-1.6c0-1 .8-1.6 1.5-2.3.7.7 1.5 1.3 1.5 2.3A1.6 1.6 0 019 14z" stroke="currentColor" stroke-width="1.3"/></svg>',
+          cafe: '<svg width="18" height="18" viewBox="0 0 18 18" fill="none" aria-hidden="true"><path d="M3.5 8h8.5v3.5a3.5 3.5 0 01-3.5 3.5H7a3.5 3.5 0 01-3.5-3.5V8z" stroke="currentColor" stroke-width="1.5"/><path d="M12 8.5h1.5a1.8 1.8 0 010 3.5H12" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><path d="M6 3.5v2M9.5 3.5v2" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>',
+          night: '<svg width="18" height="18" viewBox="0 0 18 18" fill="none" aria-hidden="true"><path d="M13.5 11.2A5.3 5.3 0 016.8 4.5a5.5 5.5 0 106.7 6.7z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M13 4v2M12 5h2" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>',
+          white: '<svg width="18" height="18" viewBox="0 0 18 18" fill="none" aria-hidden="true"><path d="M2.5 9h2l1.5-4 2 8 2-8 2 6 1.5-2h2" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+          brown: '<svg width="18" height="18" viewBox="0 0 18 18" fill="none" aria-hidden="true"><path d="M2.5 9c1.5-3 3-3 4.5 0s3 3 4.5 0 3-3 4 0" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>'
+        };
+        return icons[id] || icons.white;
+      }
+
+      function renderSoundsPanel() {
+        /* 1. Ambient sounds */
+        const ambSec = document.createElement("div");
+        ambSec.className = "panel-section";
+        const ambTitle = document.createElement("p");
+        ambTitle.className = "panel-label";
+        ambTitle.textContent = "Ambient sounds";
+        const ambNote = document.createElement("p");
+        ambNote.className = "panel-note";
+        ambNote.textContent = "Mix several sounds together. Built-in soundscapes play right away, or drop custom .mp3 files in sounds/.";
+
+        const ambErr = document.createElement("p");
+        ambErr.className = "wall-error";
+        ambErr.setAttribute("role", "alert");
+        ambErr.hidden = !ambientError;
+        ambErr.textContent = ambientError;
+
+        const list = document.createElement("ul");
+        list.className = "ambient-list";
+
+        AMBIENT_TRACKS.forEach((track) => {
+          const cfg = state.audio.ambient[track.id] || { enabled: false, volume: 65 };
+          const avail = ambientAvailability[track.id];
+          const isUnavailable = avail === "unavailable";
+          const isEnabled = Boolean(cfg.enabled) && !isUnavailable;
+
+          const li = document.createElement("li");
+          li.className = "ambient-item" + (isEnabled ? " is-active" : "");
+
+          const head = document.createElement("div");
+          head.className = "ambient-head";
+
+          const toggleBtn = document.createElement("button");
+          toggleBtn.type = "button";
+          toggleBtn.className = "ambient-toggle";
+          toggleBtn.disabled = isUnavailable;
+          toggleBtn.setAttribute("aria-pressed", isEnabled ? "true" : "false");
+
+          const iconSpan = document.createElement("span");
+          iconSpan.className = "ambient-icon";
+          iconSpan.innerHTML = getAmbientIconSvg(track.id);
+
+          const nameSpan = document.createElement("span");
+          nameSpan.textContent = track.label;
+
+          const stateSpan = document.createElement("span");
+          stateSpan.className = "ambient-state";
+          if (isUnavailable) {
+            stateSpan.textContent = "Unavailable";
+          } else if (avail === "unknown") {
+            stateSpan.textContent = "Checking...";
+          } else if (isEnabled) {
+            stateSpan.textContent = activeAmbient[track.id] ? "On" : "Paused";
+          } else {
+            stateSpan.textContent = "Off";
+          }
+
+          toggleBtn.append(iconSpan, nameSpan);
+          toggleBtn.addEventListener("click", () => toggleAmbientTrack(track.id));
+          head.append(toggleBtn, stateSpan);
+          li.appendChild(head);
+
+          const volRow = document.createElement("div");
+          volRow.className = "ambient-vol-row";
+          volRow.hidden = !isEnabled;
+
+          const volInput = document.createElement("input");
+          volInput.type = "range";
+          volInput.className = "range-input";
+          volInput.min = "0";
+          volInput.max = "100";
+          volInput.step = "2";
+          volInput.value = String(cfg.volume);
+          volInput.setAttribute("aria-label", `${track.label} volume`);
+
+          const pctSpan = document.createElement("span");
+          pctSpan.className = "ambient-vol-pct";
+          pctSpan.textContent = `${cfg.volume}%`;
+
+          volInput.addEventListener("input", () => {
+            const v = Math.max(0, Math.min(100, Number(volInput.value)));
+            state.audio.ambient[track.id].volume = v;
+            pctSpan.textContent = `${v}%`;
+            if (activeAmbient[track.id]) {
+              activeAmbient[track.id].setVolume(v);
+            }
+          });
+          volInput.addEventListener("change", saveState);
+
+          volRow.append(volInput, pctSpan);
+          li.appendChild(volRow);
+          list.appendChild(li);
+        });
+
+        ambSec.append(ambTitle, ambNote, ambErr, list);
+
+        /* 2. My songs */
+        const songSec = document.createElement("div");
+        songSec.className = "panel-section";
+
+        const songTitle = document.createElement("p");
+        songTitle.className = "panel-label";
+        songTitle.textContent = "My songs";
+
+        const songNote = document.createElement("p");
+        songNote.className = "panel-note";
+        songNote.textContent =
+          "MP3, M4A, or WAV saved only on this device. Your browser can still clear saved files, so keep the originals.";
+
+        const songInput = document.createElement("input");
+        songInput.type = "file";
+        songInput.accept = ".mp3,.m4a,.wav,audio/mpeg,audio/mp4,audio/wav,audio/x-m4a,audio/x-wav";
+        songInput.multiple = true;
+        songInput.hidden = true;
+        songInput.addEventListener("change", () => {
+          const files = songInput.files;
+          if (files && files.length) {
+            handleSongFiles(files);
+          }
+          songInput.value = "";
+        });
+
+        const songDrop = document.createElement("div");
+        songDrop.className = "wall-dropzone";
+        const songHint = document.createElement("p");
+        songHint.className = "wall-drop-hint";
+        songHint.textContent = "Drop one or more audio files here, or choose from your device.";
+
+        const songPickBtn = document.createElement("button");
+        songPickBtn.type = "button";
+        songPickBtn.className = "btn-solid-ink";
+        songPickBtn.textContent = "Add songs";
+        songPickBtn.addEventListener("click", () => songInput.click());
+
+        songDrop.append(songHint, songPickBtn, songInput);
+        songDrop.addEventListener("dragover", (e) => {
+          e.preventDefault();
+          songDrop.classList.add("is-dragover");
+        });
+        songDrop.addEventListener("dragleave", () => {
+          songDrop.classList.remove("is-dragover");
+        });
+        songDrop.addEventListener("drop", (e) => {
+          e.preventDefault();
+          songDrop.classList.remove("is-dragover");
+          if (e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files.length) {
+            handleSongFiles(e.dataTransfer.files);
+          }
+        });
+
+        const songErrEl = document.createElement("p");
+        songErrEl.className = "wall-error";
+        songErrEl.setAttribute("role", "alert");
+        songErrEl.hidden = !songError;
+        songErrEl.textContent = songError;
+
+        songSec.append(songTitle, songNote, songDrop, songErrEl);
+
+        if (songsList.length > 0) {
+          const activeSong = songsList.find((s) => s.id === state.audio.activeSongId) || songsList[0];
+          const playerCard = document.createElement("div");
+          playerCard.className = "player-card";
+
+          const nowRow = document.createElement("div");
+          nowRow.className = "player-now";
+          const titleEl = document.createElement("span");
+          titleEl.className = "player-title";
+          titleEl.textContent = activeSong ? activeSong.name : "No song selected";
+
+          const timeEl = document.createElement("span");
+          timeEl.className = "player-time";
+          timeEl.id = "player-time";
+          const curT = songAudioEl && Number.isFinite(songAudioEl.currentTime) ? songAudioEl.currentTime : 0;
+          const durT = songAudioEl && Number.isFinite(songAudioEl.duration) ? songAudioEl.duration : 0;
+          timeEl.textContent = `${formatSeconds(curT)} / ${formatSeconds(durT)}`;
+          nowRow.append(titleEl, timeEl);
+
+          const seekInput = document.createElement("input");
+          seekInput.type = "range";
+          seekInput.id = "player-seek";
+          seekInput.className = "range-input";
+          seekInput.min = "0";
+          seekInput.max = durT > 0 ? String(durT) : "100";
+          seekInput.step = "0.5";
+          seekInput.value = durT > 0 ? String(curT) : "0";
+          seekInput.disabled = durT <= 0;
+          seekInput.setAttribute("aria-label", "Seek song");
+
+          seekInput.addEventListener("pointerdown", () => {
+            isSeekingSong = true;
+          });
+          seekInput.addEventListener("input", () => {
+            isSeekingSong = true;
+            timeEl.textContent = `${formatSeconds(seekInput.value)} / ${formatSeconds(durT)}`;
+          });
+          seekInput.addEventListener("change", () => {
+            if (songAudioEl && Number.isFinite(songAudioEl.duration)) {
+              songAudioEl.currentTime = Math.max(0, Math.min(songAudioEl.duration, Number(seekInput.value)));
+            }
+            isSeekingSong = false;
+          });
+
+          const transport = document.createElement("div");
+          transport.className = "player-transport";
+
+          const shufBtn = document.createElement("button");
+          shufBtn.type = "button";
+          shufBtn.className = "player-btn" + (state.audio.shuffle ? " is-on" : "");
+          shufBtn.setAttribute("aria-label", "Shuffle");
+          shufBtn.setAttribute("aria-pressed", state.audio.shuffle ? "true" : "false");
+          shufBtn.innerHTML =
+            '<svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">' +
+            '<path d="M2 4.5h2.5l6.5 7H14M12 9.5l2 2-2 2M2 11.5h2.5l2-2.2M9 6.7l2-2.2H14M12 2.5l2 2-2 2" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/>' +
+            "</svg>";
+          shufBtn.addEventListener("click", () => {
+            state.audio.shuffle = !state.audio.shuffle;
+            saveState();
+            renderPanelContent("sounds");
+          });
+
+          const prevBtn = document.createElement("button");
+          prevBtn.type = "button";
+          prevBtn.className = "player-btn";
+          prevBtn.setAttribute("aria-label", "Previous song");
+          prevBtn.innerHTML =
+            '<svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">' +
+            '<path d="M3.5 3.5v9M12.5 3.5L6.5 8l6 4.5v-9z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"/>' +
+            "</svg>";
+          prevBtn.addEventListener("click", playPrevSong);
+
+          const playBtn = document.createElement("button");
+          playBtn.type = "button";
+          playBtn.id = "player-play-btn";
+          playBtn.className = "player-btn is-primary";
+          playBtn.textContent = isSongPlaying ? "Pause" : "Play";
+          playBtn.addEventListener("click", toggleSongPlayPause);
+
+          const nextBtn = document.createElement("button");
+          nextBtn.type = "button";
+          nextBtn.className = "player-btn";
+          nextBtn.setAttribute("aria-label", "Next song");
+          nextBtn.innerHTML =
+            '<svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">' +
+            '<path d="M12.5 3.5v9M3.5 3.5L9.5 8l-6 4.5v-9z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"/>' +
+            "</svg>";
+          nextBtn.addEventListener("click", () => playNextSong(false));
+
+          const repBtn = document.createElement("button");
+          repBtn.type = "button";
+          repBtn.className = "player-btn" + (state.audio.repeat !== "off" ? " is-on" : "");
+          const repeatLabels = {
+            off: "Off",
+            all: "All ∞",
+            once: "1×",
+            twice: "2×",
+            one: "One ∞"
+          };
+          const repeatLabel = repeatLabels[state.audio.repeat] || "Off";
+          repBtn.setAttribute("aria-label", `Loop mode: ${repeatLabel}`);
+          repBtn.title = "Cycle loop: Off → All ∞ → 1× → 2× → One ∞";
+          repBtn.innerHTML =
+            '<svg width="15" height="15" viewBox="0 0 16 16" fill="none" aria-hidden="true">' +
+            '<path d="M11.5 2.5l2 2-2 2M3 7V5.5a1 1 0 011-1h9.5M4.5 13.5l-2-2 2-2M13 9v1.5a1 1 0 01-1 1H2.5" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/>' +
+            "</svg>" +
+            `<span>${repeatLabel}</span>`;
+          repBtn.addEventListener("click", () => {
+            const order = ["off", "all", "once", "twice", "one"];
+            const nextIdx = (order.indexOf(state.audio.repeat) + 1) % order.length;
+            state.audio.repeat = order[nextIdx];
+            resetRepeatCounterForTrack();
+            saveState();
+            renderPanelContent("sounds");
+          });
+
+          transport.append(shufBtn, prevBtn, playBtn, nextBtn, repBtn);
+
+          const sVolRow = document.createElement("div");
+          sVolRow.className = "range-row";
+          const sVolHead = document.createElement("div");
+          sVolHead.className = "range-head";
+          const sVolLabel = document.createElement("label");
+          sVolLabel.htmlFor = "song-volume";
+          sVolLabel.textContent = "Song volume";
+          const sVolVal = document.createElement("span");
+          sVolVal.className = "range-val";
+          sVolVal.textContent = `${state.audio.songVolume}%`;
+          sVolHead.append(sVolLabel, sVolVal);
+
+          const sVolInput = document.createElement("input");
+          sVolInput.type = "range";
+          sVolInput.id = "song-volume";
+          sVolInput.className = "range-input";
+          sVolInput.min = "0";
+          sVolInput.max = "100";
+          sVolInput.step = "2";
+          sVolInput.value = String(state.audio.songVolume);
+          sVolInput.addEventListener("input", () => {
+            const v = Math.max(0, Math.min(100, Number(sVolInput.value)));
+            sVolVal.textContent = `${v}%`;
+            applySongVolume(v);
+          });
+          sVolInput.addEventListener("change", saveState);
+          sVolRow.append(sVolHead, sVolInput);
+
+          playerCard.append(nowRow, seekInput, transport, sVolRow);
+          songSec.appendChild(playerCard);
+
+          const songUl = document.createElement("ul");
+          songUl.className = "song-list";
+          songsList.forEach((song) => {
+            const li = document.createElement("li");
+            li.className = "song-item" + (song.id === state.audio.activeSongId ? " is-active" : "");
+
+            const selBtn = document.createElement("button");
+            selBtn.type = "button";
+            selBtn.className = "song-select";
+            selBtn.setAttribute("aria-pressed", song.id === state.audio.activeSongId ? "true" : "false");
+
+            if (song.id === state.audio.activeSongId) {
+              const dot = document.createElement("span");
+              dot.className = "task-active-dot";
+              dot.setAttribute("aria-hidden", "true");
+              selBtn.appendChild(dot);
+            }
+
+            const nameEl = document.createElement("span");
+            nameEl.className = "song-name";
+            nameEl.textContent = song.name;
+            selBtn.appendChild(nameEl);
+            selBtn.addEventListener("click", () => playSongById(song.id, true));
+
+            const rmBtn = document.createElement("button");
+            rmBtn.type = "button";
+            rmBtn.className = "task-icon-btn";
+            rmBtn.setAttribute("aria-label", `Remove "${song.name}"`);
+            rmBtn.innerHTML =
+              '<svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">' +
+              '<path d="M3 4.5h10M6 4.5V3h4v1.5M5 4.5l.6 8.5h4.8l.6-8.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>' +
+              "</svg>";
+            rmBtn.addEventListener("click", () => removeSong(song.id));
+
+            li.append(selBtn, rmBtn);
+            songUl.appendChild(li);
+          });
+          songSec.appendChild(songUl);
+        }
+
+        /* 3. Playback behavior options */
+        const optSec = document.createElement("div");
+        optSec.className = "panel-section";
+        const optTitle = document.createElement("p");
+        optTitle.className = "panel-label";
+        optTitle.textContent = "Playback options";
+        optSec.appendChild(optTitle);
+
+        optSec.appendChild(
+          createToggleRow(
+            "Start sound with focus",
+            "Play your selected ambient sounds or song when Focus starts.",
+            state.audio.startWithFocus,
+            (next, btn) => {
+              state.audio.startWithFocus = next;
+              btn.setAttribute("aria-checked", next ? "true" : "false");
+              saveState();
+            }
+          )
+        );
+
+        optSec.appendChild(
+          createToggleRow(
+            "Pause sound during breaks",
+            "Pause ambient sounds and music during short and long breaks.",
+            state.audio.pauseOnBreaks,
+            (next, btn) => {
+              state.audio.pauseOnBreaks = next;
+              btn.setAttribute("aria-checked", next ? "true" : "false");
+              saveState();
+            }
+          )
+        );
+
+        const lockNote = document.createElement("p");
+        lockNote.className = "panel-note";
+        lockNote.textContent = "Phones may stop sound when the screen locks.";
+        optSec.appendChild(lockNote);
+
+        sheetBody.append(ambSec, songSec, optSec);
+      }
+
+      function renderPanelContent(key) {
+        sheetBody.innerHTML = "";
+        if (key === "tasks") {
+          renderTasksPanel();
+          return;
+        }
+        if (key === "stats") {
+          renderStatsPanel();
+          return;
+        }
+        if (key === "sounds") {
+          renderSoundsPanel();
+          return;
+        }
+        if (key === "settings") {
+          renderSettingsPanel();
+        }
+      }
+
+      let lastFocusedBeforeSheet = null;
+
+      function openPanel(key) {
+        if (!["tasks", "stats", "sounds", "settings"].includes(key)) return;
+        if (!sheet.classList.contains("is-open")) {
+          lastFocusedBeforeSheet = document.activeElement;
+        }
+        activePanel = key;
+        editingTaskId = null;
+        navBtns.forEach((btn) => {
+          btn.setAttribute("aria-expanded", btn.dataset.panel === key ? "true" : "false");
+        });
+        sheetTitle.textContent = key.charAt(0).toUpperCase() + key.slice(1);
+        if (key === "sounds") {
+          probeAmbientFiles();
+        }
+        renderPanelContent(key);
+        sheet.hidden = false;
+        requestAnimationFrame(() => {
+          sheet.classList.add("is-open");
+          sheetBackdrop.classList.add("is-open");
+          sheetClose.focus({ preventScroll: true });
+        });
+      }
+
+      function closePanel() {
+        activePanel = null;
+        editingTaskId = null;
+        sheet.classList.remove("is-open");
+        sheetBackdrop.classList.remove("is-open");
+        navBtns.forEach((btn) => btn.setAttribute("aria-expanded", "false"));
+        const restoreEl = lastFocusedBeforeSheet;
+        lastFocusedBeforeSheet = null;
+        if (restoreEl && typeof restoreEl.focus === "function") {
+          restoreEl.focus({ preventScroll: true });
+        }
+        setTimeout(() => {
+          if (!sheet.classList.contains("is-open")) {
+            sheet.hidden = true;
+          }
+        }, 280);
+      }
+
+      function hydrateFromStorage(isInitialLoad) {
+        const saved = safeReadStorage();
+        if (!saved || typeof saved !== "object") {
+          renderAll(false);
+          return;
+        }
+
+        state = mergeSavedState(saved);
+
+        if (isInitialLoad && state.audio.wasPlaying) {
+          const hasEnabledAmbient = AMBIENT_TRACKS.some(
+            (t) => state.audio.ambient[t.id] && state.audio.ambient[t.id].enabled
+          );
+          if (hasEnabledAmbient || state.audio.songDesired) {
+            needsTapToResume = true;
+          }
+        }
+
+        if (state.status === "running" && typeof state.endsAt === "number") {
+          const remaining = state.endsAt - Date.now();
+          if (remaining <= 0) {
+            recordAndAdvanceCompletion(state.sessionId, state.mode, isInitialLoad);
+            return;
+          }
+          ensureTickerRunning();
+          syncWakeLock();
+          renderAll(true);
+        } else {
+          stopTicker();
+          syncWakeLock();
+          renderAll(false);
+        }
+      }
+
+      /* Dial wind-up interaction (drag + arrow keys) */
+      let dialDrag = null;
+
+      function applyWoundMinutes(minutes, silent) {
+        const clamped = Math.max(1, Math.min(60, Math.round(minutes)));
+        hideNotice();
+        cancelScheduledBell();
+        state.durationMinutes = clamped;
+        state.remainingMs = clamped * MINUTE_MS;
+        state.status = "idle";
+        state.endsAt = null;
+        state.sessionId = makeId();
+        saveState();
+        renderAll(false);
+        if (!silent) {
+          playWindClick();
+        }
+      }
+
+      dialEl.addEventListener("pointerdown", (e) => {
+        if (state.status === "running") return;
+        if (e.pointerType === "mouse" && e.button !== 0) return;
+
+        ensureAudioContext();
+        const startMins = Math.max(1, Math.min(60, getRemainingMs() / MINUTE_MS));
+        dialDrag = {
+          pointerId: e.pointerId,
+          startX: e.clientX,
+          startMinutes: startMins,
+          currentMinutes: startMins,
+          lastTickMinute: Math.round(startMins),
+          hasMoved: false
+        };
+
+        try {
+          dialEl.setPointerCapture(e.pointerId);
+        } catch (_) {}
+        dialEl.classList.add("is-dragging");
+        dialTrack.classList.add("is-dragging");
+      });
+
+      dialEl.addEventListener("pointermove", (e) => {
+        if (!dialDrag || e.pointerId !== dialDrag.pointerId) return;
+        const dx = e.clientX - dialDrag.startX;
+        if (!dialDrag.hasMoved && Math.abs(dx) < 3) return;
+        dialDrag.hasMoved = true;
+
+        const nextFloat = Math.max(1, Math.min(60, dialDrag.startMinutes - dx / TICK_STEP_PX));
+        dialDrag.currentMinutes = nextFloat;
+
+        const snapped = Math.max(1, Math.min(60, Math.round(nextFloat)));
+        if (snapped !== dialDrag.lastTickMinute) {
+          dialDrag.lastTickMinute = snapped;
+          playWindClick();
+          renderClock(snapped * MINUTE_MS);
+        }
+
+        positionDial(nextFloat, true);
+      });
+
+      function finishDialDrag(e) {
+        if (!dialDrag || e.pointerId !== dialDrag.pointerId) return;
+        const drag = dialDrag;
+        dialDrag = null;
+        dialEl.classList.remove("is-dragging");
+        dialTrack.classList.remove("is-dragging");
+        try {
+          if (dialEl.hasPointerCapture(e.pointerId)) {
+            dialEl.releasePointerCapture(e.pointerId);
+          }
+        } catch (_) {}
+
+        if (drag.hasMoved) {
+          applyWoundMinutes(Math.round(drag.currentMinutes), true);
+        }
+      }
+
+      dialEl.addEventListener("pointerup", finishDialDrag);
+      dialEl.addEventListener("pointercancel", finishDialDrag);
+
+      dialEl.addEventListener("keydown", (e) => {
+        if (state.status === "running") return;
+        const current = Math.max(1, Math.min(60, Math.ceil(getRemainingMs() / MINUTE_MS)));
+        let next = null;
+
+        if (e.key === "ArrowRight" || e.key === "ArrowUp") {
+          next = Math.min(60, current + 1);
+        } else if (e.key === "ArrowLeft" || e.key === "ArrowDown") {
+          next = Math.max(1, current - 1);
+        } else if (e.key === "PageUp") {
+          next = Math.min(60, current + 5);
+        } else if (e.key === "PageDown") {
+          next = Math.max(1, current - 5);
+        } else if (e.key === "Home") {
+          next = 1;
+        } else if (e.key === "End") {
+          next = 60;
+        }
+
+        if (next === null) return;
+        e.preventDefault();
+        ensureAudioContext();
+        if (next !== current) {
+          applyWoundMinutes(next, false);
+        }
+      });
+
+      /* Event wiring */
+      startBtn.addEventListener("click", toggleStartPause);
+      resetBtn.addEventListener("click", resetTimer);
+      skipBtn.addEventListener("click", skipSession);
+      noticeDismissEl.addEventListener("click", hideNotice);
+      workingOnBtn.addEventListener("click", () => openPanel("tasks"));
+      audioBarBtnEl.addEventListener("click", handleAudioBarAction);
+
+      /* Subtle tactile click sound on button presses */
+      document.addEventListener("click", (e) => {
+        const btn = e.target && e.target.closest("button");
+        if (!btn || btn.hasAttribute("data-no-click-sound")) return;
+        playButtonClick();
+      });
+
+      modeTabs.forEach((tab) => {
+        tab.addEventListener("click", () => switchMode(tab.dataset.mode));
+      });
+
+      navBtns.forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const isOpen = btn.getAttribute("aria-expanded") === "true";
+          if (isOpen) {
+            closePanel();
+          } else {
+            openPanel(btn.dataset.panel);
+          }
+        });
+      });
+
+      sheetClose.addEventListener("click", closePanel);
+      sheetBackdrop.addEventListener("click", closePanel);
+
+      document.addEventListener("visibilitychange", () => {
+        if (!document.hidden && state.status === "running") {
+          onTick();
+        }
+        syncWakeLock();
+      });
+
+      window.addEventListener("storage", (e) => {
+        if (e.key === STORAGE_KEY) {
+          hydrateFromStorage(false);
+        }
+      });
+
+      document.addEventListener("keydown", (e) => {
+        if (e.key === "Escape") {
+          if (editingTaskId !== null && activePanel === "tasks") {
+            e.preventDefault();
+            editingTaskId = null;
+            renderPanelContent("tasks");
+            return;
+          }
+          if (sheet.classList.contains("is-open")) {
+            e.preventDefault();
+            closePanel();
+            return;
+          }
+        }
+
+        if (e.metaKey || e.ctrlKey || e.altKey) return;
+
+        const el = document.activeElement;
+        if (el) {
+          const tag = el.tagName;
+          if (
+            tag === "INPUT" ||
+            tag === "TEXTAREA" ||
+            tag === "SELECT" ||
+            tag === "BUTTON" ||
+            el.isContentEditable ||
+            el.getAttribute("role") === "button"
+          ) {
+            return;
+          }
+        }
+
+        if (e.code === "Space") {
+          e.preventDefault();
+          toggleStartPause();
+        } else if (e.key === "r" || e.key === "R") {
+          e.preventDefault();
+          resetTimer();
+        } else if (e.key === "s" || e.key === "S") {
+          e.preventDefault();
+          skipSession();
+        }
+      });
+
+      /* Initialize */
+      if (IS_FAST) {
+        fastBadgeEl.hidden = false;
+      }
+      buildDialTicks();
+      hydrateFromStorage(true);
+      loadSavedWallpaper();
+      loadSavedSongs();
+      probeAmbientFiles();
+    })();
+  </script>
+</body>
+</html>
