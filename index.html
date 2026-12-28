@@ -3,7 +3,12 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#1C1817" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <title>25:00 · Windup</title>
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="apple-touch-icon" href="icon-192.png" />
   <link
     id="favicon"
     rel="icon"
@@ -2195,8 +2200,8 @@
         const hasAudio = isAnyAmbientPlaying() || isSongPlaying;
         if (!hasAudio) return;
 
-        const holdSec = strikes === 1 ? 1.6 : 3.4;
-        const restoreSec = strikes === 1 ? 2.4 : 4.2;
+        const holdSec = strikes === 1 ? 0.9 : 1.5;
+        const restoreSec = strikes === 1 ? 1.5 : 2.2;
 
         if (duckRestoreTimer !== null) {
           window.clearTimeout(duckRestoreTimer);
@@ -2351,13 +2356,13 @@
         master.connect(ctx.destination);
 
         const partials = [
-          { freq: 528, gain: 0.55, decay: 1.75 },
-          { freq: 1056, gain: 0.25, decay: 1.25 },
-          { freq: 1584, gain: 0.12, decay: 0.85 }
+          { freq: 528, gain: 0.55, decay: 0.95 },
+          { freq: 1056, gain: 0.25, decay: 0.7 },
+          { freq: 1584, gain: 0.12, decay: 0.45 }
         ];
 
         const count = Math.max(1, Number(strikes) || 3);
-        const strikeSpacingSec = 0.9;
+        const strikeSpacingSec = 0.42;
         const nodes = [];
 
         for (let s = 0; s < count; s += 1) {
@@ -4099,17 +4104,27 @@
         return "focus";
       }
 
-      function showCompletionNotification(finishedMode, nextMode) {
+      async function showCompletionNotification(finishedMode, nextMode) {
         if (!state.settings.notifications) return;
         if (!("Notification" in window) || Notification.permission !== "granted") return;
+        const title = `${MODE_LABELS[finishedMode]} complete`;
+        const options = {
+          body: `Ready for ${MODE_LABELS[nextMode].toLowerCase()}.`,
+          icon: "icon-192.png",
+          badge: "icon-192.png",
+          tag: "windup-session",
+          silent: true
+        };
+
         try {
-          const title = `${MODE_LABELS[finishedMode]} complete`;
-          const body = `Ready for ${MODE_LABELS[nextMode].toLowerCase()}.`;
-          const notif = new Notification(title, {
-            body,
-            tag: "windup-session",
-            silent: true
-          });
+          if ("serviceWorker" in navigator && !IS_FILE_PROTOCOL) {
+            const reg = await navigator.serviceWorker.getRegistration();
+            if (reg && typeof reg.showNotification === "function") {
+              await reg.showNotification(title, options);
+              return;
+            }
+          }
+          const notif = new Notification(title, options);
           notif.onclick = () => {
             try { window.focus(); } catch (_) {}
             try { notif.close(); } catch (_) {}
@@ -5759,6 +5774,11 @@
       /* Initialize */
       if (IS_FAST) {
         fastBadgeEl.hidden = false;
+      }
+      if ("serviceWorker" in navigator && !IS_FILE_PROTOCOL) {
+        window.addEventListener("load", () => {
+          navigator.serviceWorker.register("./sw.js").catch(() => {});
+        });
       }
       buildDialTicks();
       hydrateFromStorage(true);
